@@ -990,6 +990,9 @@ var PunctuationButtons = {
             .preset-item input[type="checkbox"] { width:16px; height:16px; min-width:16px; min-height:16px; margin-top:3px; accent-color:#1f6feb; }
             .preset-item-main { min-width:0; }
             .preset-item-name { font-size:13px; font-weight:800; line-height:1.35; word-break:break-word; }
+            .preset-item.compact { padding:6px 8px; gap:6px; align-items:center; }
+            .preset-item.compact input[type="checkbox"] { margin-top:0; }
+            .preset-item.compact .preset-item-name { line-height:1.2; }
             .preset-item-meta { margin-top:4px; color:#667085; font-size:11px; line-height:1.5; }
             .preset-item-text { margin-top:5px; color:#52606d; font-size:12px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:3; line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
             .preset-tags { display:flex; gap:5px; flex-wrap:wrap; margin-top:5px; }
@@ -1249,10 +1252,6 @@ var PunctuationButtons = {
                                         <input type="text" id="preset-source-search" placeholder="搜索源内容">
                                         <button class="punct-action" id="preset-source-all">全选</button>
                                         <button class="punct-action" id="preset-source-none">清空</button>
-                                    </div>
-                                    <div class="preset-field preset-hidden" id="preset-command-category-field">
-                                        <label>指令分类</label>
-                                        <select id="preset-command-category"></select>
                                     </div>
                                     <div class="preset-field preset-hidden" id="preset-command-category-strip-field">
                                         <label>分类快捷选择</label>
@@ -1657,10 +1656,6 @@ var PunctuationButtons = {
 				].map((value) => String(value ?? "")).join(" ").toLowerCase().includes(query);
 			});
 		};
-		const commandCategoryOptions = () => {
-			normalizePresetSourceCategory();
-			return getAvailableCommandCategories().map((category) => `<option value="${PunctuationButtons.escapeHtml(category)}" ${presetState.sourceCategory === category ? "selected" : ""}>${PunctuationButtons.escapeHtml(category)}</option>`).join("");
-		};
 		const targetCommandCategoryOptions = () => {
 			normalizePresetTargetCategory();
 			return getAvailableCommandCategories().map((category) => `<option value="${PunctuationButtons.escapeHtml(category)}" ${presetState.targetCategory === category ? "selected" : ""}>${PunctuationButtons.escapeHtml(category)}</option>`).join("");
@@ -1679,7 +1674,6 @@ var PunctuationButtons = {
 			const selectedTarget = presetState.targetPreset;
 			$wrap.find("#preset-source-preset").html(`<option value="">请选择源预设</option>${names.map((name) => `<option value="${PunctuationButtons.escapeHtml(name)}" ${selectedSource === name ? "selected" : ""}>${PunctuationButtons.escapeHtml(name)}</option>`).join("")}`);
 			$wrap.find("#preset-target-preset").html(`<option value="">请选择目标预设</option>${names.map((name) => `<option value="${PunctuationButtons.escapeHtml(name)}" ${selectedTarget === name ? "selected" : ""}>${PunctuationButtons.escapeHtml(name)}</option>`).join("")}`);
-			$wrap.find("#preset-command-category").html(commandCategoryOptions());
 			$wrap.find("#preset-command-category-strip").html(commandCategoryButtons());
 			$wrap.find("#preset-target-command-category").html(targetCommandCategoryOptions());
 			$wrap.find("#preset-target-command-category-strip").html(targetCommandCategoryButtons());
@@ -1698,11 +1692,12 @@ var PunctuationButtons = {
 				const id = entry.identifier || entry.commandId || `source-${index}`;
 				const checked = presetState.sourceSelection.has(id) ? "checked" : "";
 				const isCommandSource = entry.sourceType === "command";
+				const itemClass = isCommandSource ? "" : " compact";
 				const badgeHtml = entry.isUninserted ? "<span class=\"preset-tag warn\">未插入</span>" : "";
 				const roleMeta = isCommandSource ? "<span class=\"preset-tag\">指令仓库</span><span class=\"preset-tag\">system</span>" : "";
 				const previewHtml = isCommandSource ? `<div class="preset-item-text">${PunctuationButtons.escapeHtml(entry.content || "")}</div>` : "";
 				return `
-                    <article class="preset-item clickable ${entry.isUninserted ? "uninserted" : ""}" data-source-detail="${PunctuationButtons.escapeHtml(id)}" data-id="${PunctuationButtons.escapeHtml(id)}">
+                    <article class="preset-item clickable${itemClass} ${entry.isUninserted ? "uninserted" : ""}" data-source-detail="${PunctuationButtons.escapeHtml(id)}" data-id="${PunctuationButtons.escapeHtml(id)}">
                         <input type="checkbox" data-source-check="${PunctuationButtons.escapeHtml(id)}" ${checked}>
                         <div class="preset-item-main">
                             <div class="preset-item-name">${PunctuationButtons.escapeHtml(entry.name || "未命名")}</div>
@@ -1777,7 +1772,6 @@ var PunctuationButtons = {
 			$wrap.find("#preset-source-title").text(presetState.sourceKind === "commands" ? `选择要插入的指令：${presetState.sourceCategory}` : `源预设: ${presetState.sourcePreset || "未选择"}`);
 			$wrap.find("#preset-target-title").text(presetState.targetKind === "commands" ? `目标指令仓库: ${presetState.targetCategory}` : `目标预设: ${presetState.targetPreset || "未选择"}`);
 			$wrap.find("#preset-source-preset-field").toggleClass("preset-hidden", presetState.sourceKind !== "preset");
-			$wrap.find("#preset-command-category-field").toggleClass("preset-hidden", presetState.sourceKind !== "commands");
 			$wrap.find("#preset-command-category-strip-field").toggleClass("preset-hidden", presetState.sourceKind !== "commands");
 			$wrap.find("#preset-target-preset").closest(".preset-field").toggleClass("preset-hidden", presetState.targetKind !== "preset");
 			$wrap.find("#preset-current-target, #preset-target-mode, #preset-delete-target").toggleClass("preset-hidden", presetState.targetKind !== "preset");
@@ -2571,11 +2565,6 @@ var PunctuationButtons = {
 		$wrap.on("change", "#preset-target-preset", function() {
 			presetState.targetPreset = String($(this).val() || "");
 			presetState.targetSelection.clear();
-			renderPresetPanel();
-		});
-		$wrap.on("change", "#preset-command-category", function() {
-			presetState.sourceCategory = String($(this).val() || Object.keys(DEFAULT_CMD_CATEGORIES)[0]);
-			presetState.sourceSelection.clear();
 			renderPresetPanel();
 		});
 		$wrap.on("change", "#preset-target-command-category", function() {
