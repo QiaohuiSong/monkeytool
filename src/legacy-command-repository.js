@@ -513,12 +513,8 @@ const PunctuationButtons = {
         const modal = document.createElement('div');
         modal.id = 'monkey-tools-modal';
 
-        const dialog = document.createElement('div');
-        dialog.className = 'monkey-tools-modal-content';
-        dialog.addEventListener('click', (event) => event.stopPropagation());
-
-        const body = document.createElement('div');
-        body.className = 'monkey-tools-modal-body';
+        contentElement.classList.add('monkey-tools-modal-content');
+        contentElement.addEventListener('click', (event) => event.stopPropagation());
 
         const closeButton = document.createElement('button');
         closeButton.type = 'button';
@@ -529,9 +525,8 @@ const PunctuationButtons = {
         closeButton.addEventListener('click', () => modal.remove());
 
         modal.addEventListener('click', () => modal.remove());
-        body.appendChild(contentElement);
-        dialog.append(closeButton, body);
-        modal.appendChild(dialog);
+        contentElement.appendChild(closeButton);
+        modal.appendChild(contentElement);
         document.body.appendChild(modal);
     },
     openPopup: (content, options = {}) => {
@@ -643,23 +638,17 @@ const PunctuationButtons = {
                 overflow: hidden;
             }
             #monkey-tools-modal, #monkey-tools-modal * { box-sizing: border-box; }
-            #monkey-tools-modal .monkey-tools-modal-content {
+            #monkey-tools-modal > .monkey-tools-modal-content {
                 position: relative;
                 width: min(1180px, 96vw);
                 height: min(860px, calc(100dvh - 32px));
                 max-width: 96vw;
                 max-height: calc(100dvh - 32px);
-                overflow: hidden;
+                overflow-x: hidden;
+                overflow-y: auto;
                 border-radius: 20px;
                 background: #fff;
                 box-shadow: 0 18px 60px rgba(0,0,0,.28);
-            }
-            #monkey-tools-modal .monkey-tools-modal-body {
-                width: 100%;
-                height: 100%;
-                min-width: 0;
-                min-height: 0;
-                overflow: hidden;
             }
             #monkey-tools-modal .monkey-tools-modal-close {
                 position: absolute;
@@ -681,7 +670,7 @@ const PunctuationButtons = {
                 box-shadow: 1px 2px 5px #a7a7a7;
             }
             #monkey-tools-modal .monkey-tools-modal-close:hover { background: #f0f0f0; }
-            #monkey-tools-modal .punct-settings {
+            #monkey-tools-modal > .punct-settings {
                 width: 100% !important;
                 height: 100% !important;
                 max-width: none !important;
@@ -690,7 +679,7 @@ const PunctuationButtons = {
             }
             @media (max-width: 620px) {
                 #monkey-tools-modal { padding: 6px; }
-                #monkey-tools-modal .monkey-tools-modal-content {
+                #monkey-tools-modal > .monkey-tools-modal-content {
                     width: calc(100vw - 12px);
                     height: calc(100dvh - 12px);
                     max-width: calc(100vw - 12px);
@@ -945,7 +934,7 @@ const PunctuationButtons = {
             @font-face { font-family:"fugu"; src:url("https://files.catbox.moe/5bdcr7.ttf") format("truetype"); font-display:swap; font-weight:normal; font-style:normal; }
             :root { --monkey-tools-font:"fugu", "YouYuan", "Comic Sans MS", var(--mainFontFamily), "Microsoft YaHei", sans-serif; }
             .punct-settings, .punct-settings *, .punct-settings *::before, .punct-settings *::after { box-sizing: border-box; }
-            .punct-settings { position:relative; overflow-x:hidden; overflow-y:auto; height:100%; max-height:none; color:#000; padding:16px; width:100%; min-width:280px; max-width:none; font-family:var(--monkey-tools-font); -webkit-overflow-scrolling: touch; background:#fff; text-shadow:none; font-weight:600; border-radius:20px; }
+            .punct-settings { position:relative; overflow-x:hidden; overflow-y:auto; color:#000; padding:16px; width:100%; min-width:280px; max-width:620px; max-height:85vh; font-family:var(--monkey-tools-font); -webkit-overflow-scrolling: touch; background:#fff; text-shadow:none; font-weight:600; border-radius:20px; }
             .punct-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap: wrap; gap: 8px; }
             .punct-title { font-size:18px; font-weight:800; letter-spacing:0; background:#fff; border:1.5px solid #000; border-left:2px solid #000; border-radius:14px; outline:none; padding:10px 18px; }
             
