@@ -503,7 +503,76 @@ const PunctuationButtons = {
         PunctuationButtons.insertByTextarea(item);
     },
     escapeHtml: (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'),
+    openMainWindow: (content) => {
+        const contentElement = content?.jquery ? content[0] : content;
+        if (!contentElement) return;
+
+        PunctuationButtons.ensureMainWindowCss();
+        document.getElementById('monkey-tools-modal')?.remove();
+
+        const modal = document.createElement('div');
+        modal.id = 'monkey-tools-modal';
+
+        contentElement.classList.add('monkey-tools-modal-content');
+        contentElement.addEventListener('click', (event) => event.stopPropagation());
+
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'monkey-tools-modal-close';
+        closeButton.textContent = '×';
+        closeButton.title = '关闭';
+        closeButton.setAttribute('aria-label', '关闭');
+        closeButton.addEventListener('click', () => modal.remove());
+
+        modal.addEventListener('click', () => modal.remove());
+        contentElement.appendChild(closeButton);
+        modal.appendChild(contentElement);
+        document.body.appendChild(modal);
+    },
+    syncHostPopupWidth: (contentElement, isWide = false) => {
+        const root = contentElement?.jquery ? contentElement[0] : contentElement;
+        if (!root) return;
+        const oldHosts = root.parentElement?.querySelectorAll?.('.monkey-tools-host-popup') || [];
+        oldHosts.forEach((host) => {
+            if (!host.matches('.popup, .dialogue_popup, .drawer-content, .wide_dialogue_popup')) {
+                host.classList.remove('monkey-tools-host-popup', 'monkey-tools-host-popup-wide', 'monkey-tools-host-popup-centered');
+            }
+        });
+        const hostPopup = root.closest('.popup, .dialogue_popup, .drawer-content, .wide_dialogue_popup');
+        if (!hostPopup) return;
+        const isDrawerHost = hostPopup.classList.contains('drawer-content');
+        hostPopup.classList.add('monkey-tools-host-popup');
+        hostPopup.classList.toggle('monkey-tools-host-popup-wide', !!isWide);
+        hostPopup.classList.toggle('monkey-tools-host-popup-centered', !!isWide && !isDrawerHost);
+    },
     openPopup: (content, options = {}) => {
+        if (options.forceCustom) {
+            document.querySelector('.monkey-tools-popup-overlay')?.remove();
+            const contentElement = content?.jquery ? content[0] : content;
+            if (!contentElement) return;
+
+            const overlay = document.createElement('div');
+            overlay.className = 'monkey-tools-popup-overlay';
+
+            const dialog = document.createElement('div');
+            dialog.className = 'monkey-tools-popup-dialog';
+            dialog.addEventListener('click', (event) => event.stopPropagation());
+
+            const closeButton = document.createElement('button');
+            closeButton.type = 'button';
+            closeButton.className = 'monkey-tools-popup-close';
+            closeButton.textContent = '×';
+            closeButton.title = options.okButton || '关闭';
+            closeButton.setAttribute('aria-label', options.okButton || '关闭');
+            closeButton.addEventListener('click', () => overlay.remove());
+
+            overlay.addEventListener('click', () => overlay.remove());
+            dialog.append(closeButton, contentElement);
+            overlay.appendChild(dialog);
+            document.body.appendChild(overlay);
+            return;
+        }
+
         const context = window.SillyTavern?.getContext?.() || {};
         const popupFunc = window.SillyTavern?.callGenericPopup || window.callGenericPopup || context.callGenericPopup;
         const popupOwner = window.SillyTavern?.callGenericPopup ? window.SillyTavern : (window.callGenericPopup ? window : context);
@@ -525,7 +594,7 @@ const PunctuationButtons = {
 
         const dialog = document.createElement('div');
         dialog.className = 'monkey-tools-popup-dialog';
-        dialog.style.cssText = 'position:relative;width:min(720px,96vw);max-height:calc(100dvh - 36px);overflow:visible;border-radius:12px;background:#fff;box-shadow:0 18px 60px rgba(0,0,0,.28);';
+        dialog.style.cssText = 'position:relative;width:min(1180px,96vw);max-height:calc(100dvh - 36px);overflow:visible;border-radius:12px;background:#fff;box-shadow:0 18px 60px rgba(0,0,0,.28);';
         dialog.addEventListener('click', (event) => event.stopPropagation());
 
         const closeButton = document.createElement('button');
@@ -563,6 +632,81 @@ const PunctuationButtons = {
                 .monkey-tools-floating-main { width:60px; height:60px; padding:0; font-size:42px; line-height:60px; }
                 .monkey-tools-floating-menu { right:68px; min-width:120px; max-width:calc(100vw - 88px); max-height:42vh; grid-template-columns:1fr; }
                 .monkey-tools-floating.menu-right .monkey-tools-floating-menu { left:68px; right:auto; }
+            }
+        `;
+        document.head.appendChild(style);
+    },
+    ensureMainWindowCss: () => {
+        if (document.getElementById('monkey-tools-main-window-style')) return;
+        const style = document.createElement('style');
+        style.id = 'monkey-tools-main-window-style';
+        style.textContent = `
+            #monkey-tools-modal {
+                position: fixed;
+                inset: 0;
+                z-index: 2147483000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+                box-sizing: border-box;
+                background: rgba(0,0,0,.34);
+                overflow: hidden;
+            }
+            #monkey-tools-modal, #monkey-tools-modal * { box-sizing: border-box; }
+            #monkey-tools-modal > .monkey-tools-modal-content {
+                position: relative;
+                width: min(1180px, 96vw);
+                height: min(860px, calc(100dvh - 32px));
+                max-width: 96vw;
+                max-height: calc(100dvh - 32px);
+                overflow-x: hidden;
+                overflow-y: auto;
+                border-radius: 20px;
+                background: #fff;
+                box-shadow: 0 18px 60px rgba(0,0,0,.28);
+            }
+            #monkey-tools-modal .monkey-tools-modal-close {
+                position: absolute;
+                right: 0;
+                top: 0;
+                transform: translate(45%, -45%);
+                z-index: 3;
+                width: 34px;
+                height: 34px;
+                border: 1.5px solid #000;
+                border-radius: 999px;
+                background: #fff;
+                color: #000;
+                padding: 0;
+                cursor: pointer;
+                font-size: 20px;
+                line-height: 30px;
+                font-weight: 900;
+                box-shadow: 1px 2px 5px #a7a7a7;
+            }
+            #monkey-tools-modal .monkey-tools-modal-close:hover { background: #f0f0f0; }
+            #monkey-tools-modal > .punct-settings {
+                width: 100% !important;
+                height: 100% !important;
+                max-width: none !important;
+                max-height: none !important;
+                min-width: 0 !important;
+            }
+            @media (max-width: 620px) {
+                #monkey-tools-modal { padding: 6px; }
+                #monkey-tools-modal > .monkey-tools-modal-content {
+                    width: calc(100vw - 12px);
+                    height: calc(100dvh - 12px);
+                    max-width: calc(100vw - 12px);
+                    max-height: calc(100dvh - 12px);
+                    border-radius: 12px;
+                }
+                #monkey-tools-modal .monkey-tools-modal-close {
+                    right: 8px;
+                    top: 8px;
+                    transform: none;
+                }
             }
         `;
         document.head.appendChild(style);
@@ -805,19 +949,35 @@ const PunctuationButtons = {
         <style>
             @font-face { font-family:"fugu"; src:url("https://files.catbox.moe/5bdcr7.ttf") format("truetype"); font-display:swap; font-weight:normal; font-style:normal; }
             :root { --monkey-tools-font:"fugu", "YouYuan", "Comic Sans MS", var(--mainFontFamily), "Microsoft YaHei", sans-serif; }
-            .punct-settings *, .punct-settings *::before, .punct-settings *::after { box-sizing: border-box; }
-            .punct-settings { position:relative; overflow-x:hidden; overflow-y:auto; max-height:85vh; color:#000; padding:16px; width:100%; min-width:280px; max-width:620px; font-family:var(--monkey-tools-font); -webkit-overflow-scrolling: touch; background:#fff; text-shadow:none; font-weight:600; border-radius:20px; }
+            .punct-settings, .punct-settings *, .punct-settings *::before, .punct-settings *::after { box-sizing: border-box; }
+            .punct-settings { position:relative; overflow-x:hidden; overflow-y:auto; color:#000; padding:16px; width:100%; min-width:280px; max-width:620px; max-height:85vh; font-family:var(--monkey-tools-font); -webkit-overflow-scrolling: touch; background:#fff; text-shadow:none; font-weight:600; border-radius:20px; }
+            .monkey-tools-host-popup-wide { width:min(1180px, 96vw) !important; max-width:96vw !important; }
+            .monkey-tools-host-popup-wide {
+                max-height:calc(100dvh - 32px) !important;
+                overflow:visible !important;
+            }
+            .monkey-tools-host-popup-centered {
+                left:50% !important;
+                right:auto !important;
+                margin-left:0 !important;
+                margin-right:0 !important;
+                transform:translateX(-50%) !important;
+            }
+            .monkey-tools-host-popup-wide .punct-settings { width:100% !important; max-width:none !important; }
             .punct-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap: wrap; gap: 8px; }
             .punct-title { font-size:18px; font-weight:800; letter-spacing:0; background:#fff; border:1.5px solid #000; border-left:2px solid #000; border-radius:14px; outline:none; padding:10px 18px; }
             
             .punct-tabs { display:flex; gap:6px; margin-bottom:16px; background:#f0f0f0; padding:5px; border:1.5px dashed #000; border-radius:16px; flex-shrink: 0; }
             .punct-tab { flex:1; border:1.5px solid transparent; background:transparent; color:#555; border-radius:12px; padding:10px 8px; cursor:pointer; font-weight:bold; transition:all 0.2s; text-align:center; font-size:14px; font-family:inherit; text-shadow:none; }
             .punct-tab.active { background:#fff; color:#000; border-color:#000; box-shadow:1px 2px 5px #a7a7a7; }
+            .monkey-main-nav { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:start; margin-bottom:16px; }
+            .monkey-main-tabs { align-items:center; margin-bottom:0; }
+            .monkey-help-btn { width:40px; height:40px; min-width:40px; padding:0; border-radius:999px; font-size:16px; }
             
             .punct-action { border:1.5px solid #000 !important; background:#fff; color:#000; border-radius:14px !important; padding:8px 14px; cursor:pointer; font-weight:700; transition:all 0.2s; display:inline-flex; align-items:center; justify-content:center; gap:4px; box-shadow:1px 2px 5px #a7a7a7; font-family:inherit; text-shadow:none; }
             .punct-action:hover { background:#f0f0f0; transform:translateY(-1px); box-shadow:3px 3px 3px #80808075; }
             .punct-action:active { transform:translateY(0); box-shadow:none; }
-            .punct-action.active { background:#e7e7e7; border-color:#000 !important; box-shadow:inset 1px 1px 3px #a7a7a7; transform:none; }
+            .punct-action.active { background:#e7e7e7; color:#000; border-color:#000 !important; box-shadow:inset 1px 1px 3px #a7a7a7; transform:none; }
             
             .punct-panel { border:1.5px solid #000; border-radius:18px; padding:16px; background:#fff; box-shadow:1px 2px 5px #a7a7a7; }
             .punct-field { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; width: 100%; }
@@ -830,7 +990,7 @@ const PunctuationButtons = {
             .cmd-filter-bar { display:flex; flex-wrap:wrap; gap:6px; flex:1; }
             .cmd-tag { font-size:12px; padding:4px 12px; border-radius:999px; background:#fff; color:#000; cursor:pointer; user-select:none; transition:all 0.2s; font-weight:700; border:1.5px dashed #000; text-shadow:none; }
             .cmd-tag:hover { background:#f0f0f0; color:#000; box-shadow:1px 2px 5px #a7a7a7; }
-            .cmd-tag.active { background:#000; color:#fff; box-shadow:1px 2px 5px #a7a7a7; border-style:solid; }
+            .cmd-tag.active { background:#fff; color:#000; box-shadow:1px 2px 5px #a7a7a7; border-style:solid; }
             
             .cmd-editor-wrap { border:1.5px solid #000; background:#fff; padding:16px; border-radius:18px; margin-bottom:16px; display:none; box-shadow:1px 2px 5px #a7a7a7; }
             .cmd-tag-editor { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; align-items:center; }
@@ -892,11 +1052,174 @@ const PunctuationButtons = {
             .cmd-manager-row-title { font-size:14px; font-weight:800; color:#000; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
             .cmd-manager-row-body { font-size:12px; color:#333; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-all; }
             .cmd-manager-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; padding-top:4px; }
+            #monkey-help-layer { position:fixed; inset:0; width:100vw; height:100dvh; border-radius:0; z-index:2147483001; }
+            .monkey-help-box { position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:#fff; border:2px solid #000; border-radius:20px; padding:18px; box-shadow:3px 3px 3px #80808075; width:min(680px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:hidden; display:flex; flex-direction:column; gap:12px; outline:1.5px solid #000; outline-offset:-7px; text-align:left; }
+            .monkey-help-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 2px; }
+            .monkey-help-title { font-size:18px; font-weight:800; color:#000; }
+            .monkey-help-content { overflow:auto; padding-right:6px; display:flex; flex-direction:column; gap:12px; scrollbar-width:none; }
+            .monkey-help-section { border:1.5px dashed #000; border-radius:16px; padding:10px; background:#fff; }
+            .monkey-help-section summary { cursor:pointer; font-size:14px; font-weight:900; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+            .monkey-help-section summary::-webkit-details-marker { display:none; }
+            .monkey-help-section summary::after { content:'+'; font-size:16px; line-height:1; }
+            .monkey-help-section[open] summary { margin-bottom:8px; }
+            .monkey-help-section[open] summary::after { content:'-'; }
+            .monkey-help-section ul { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px; }
+            .monkey-help-section li { font-size:12px; line-height:1.5; color:#24292f; }
 
             .cmd-quick-inserts { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
             .cmd-quick-btn { font-size:12px; font-weight:700; padding:4px 8px; border-radius:999px; background:#fff; border:1.5px dashed #000; color:#000; cursor:pointer; user-select:none; transition:all 0.2s; text-shadow:none; }
             .cmd-quick-btn:hover { background:#f0f0f0; color:#000; border-color:#000; transform:translateY(-1px); box-shadow:1px 2px 5px #a7a7a7; }
             .cmd-quick-btn:active { transform:scale(0.95); }
+
+            .preset-shell { display:flex; flex-direction:column; gap:12px; }
+            .preset-step { border:1px solid #d0d7de; border-radius:12px; background:#fff; overflow:hidden; }
+            .preset-step-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-bottom:1px solid #d0d7de; background:#f8fafc; }
+            .preset-step-head h4 { margin:0; font-size:14px; font-weight:800; }
+            .preset-step-body { padding:12px; display:flex; flex-direction:column; gap:10px; }
+            .preset-setup { display:flex; flex-direction:column; gap:10px; }
+            .preset-setup-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto; gap:10px; align-items:end; }
+            .preset-target-setup-row { grid-template-columns:minmax(120px,.8fr) minmax(0,1.2fr) auto auto; }
+            .preset-source-row { display:grid; grid-template-columns:180px minmax(0,1fr); gap:10px; align-items:end; }
+            .preset-setup .preset-field { display:flex; flex-direction:column; gap:6px; }
+            .preset-field label { font-size:12px; font-weight:800; color:#344054; }
+            .preset-setup select, .preset-setup input, .preset-setup button, .preset-step select, .preset-step input, .preset-step button { max-width:100%; min-width:0; }
+            .preset-setup select, .preset-setup input, .preset-setup button { height:38px; }
+            .preset-category-strip { display:flex; gap:6px; flex-wrap:wrap; align-items:center; padding:8px; border:1px dashed #d0d7de; border-radius:10px; background:#fff; min-height:38px; scrollbar-width:none; -ms-overflow-style:none; }
+            .preset-category-strip::-webkit-scrollbar { width:0; height:0; display:none; }
+            .preset-category-strip button { min-height:28px; padding:4px 9px; border-radius:999px; font-size:12px; box-shadow:none; background:#f0f0f0; color:#555; border:1.5px dashed #000; }
+            .preset-category-strip button.active { background:#fff; color:#000; border-color:#000; box-shadow:1px 2px 5px #a7a7a7; }
+            .preset-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+            .preset-toggle-group { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+            .preset-toggle { display:inline-flex; gap:6px; align-items:center; font-size:12px; font-weight:700; }
+            .preset-workbench { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; align-items:start; }
+            .preset-column { border:1px solid #d0d7de; border-radius:12px; background:#fff; overflow:hidden; }
+            .preset-column-head { padding:10px 12px; border-bottom:1px solid #d0d7de; background:#f8fafc; display:flex; flex-direction:column; gap:8px; }
+            .preset-column-title { display:flex; justify-content:space-between; gap:8px; align-items:center; }
+            .preset-column-title h4 { margin:0; font-size:14px; font-weight:800; }
+            .preset-column-title-actions { display:flex; gap:6px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+            .preset-collapse-btn { min-height:26px; padding:3px 9px; border-radius:999px; font-size:12px; box-shadow:none; }
+            .preset-column-tools { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:6px; }
+            .preset-column-tools.target-tools { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto; }
+            .preset-column-tools select, .preset-column-tools input, .preset-column-tools button { width:100%; min-width:0; height:34px; padding:6px 8px; font-size:12px; }
+            .preset-list { min-height:360px; max-height:54vh; overflow:auto; padding:10px 10px 26px; display:flex; flex-direction:column; gap:8px; background:#fbfcfe; scrollbar-width:none; -ms-overflow-style:none; }
+            .preset-list::-webkit-scrollbar { width:0; height:0; display:none; }
+            .preset-slot { border:1px dashed #2da44e; border-radius:8px; background:#f0fff4; color:#1a7f37; padding:8px; text-align:center; font-size:12px; font-weight:800; cursor:pointer; }
+            .preset-item { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:8px; align-items:start; border:1px solid #d8dee4; border-radius:10px; background:#fff; padding:9px; }
+            .preset-item.clickable { cursor:pointer; }
+            .preset-item.clickable:hover { border-color:#000; box-shadow:1px 2px 5px #a7a7a7; }
+            .preset-item.uninserted { border-style:dashed; background:#fffaf0; }
+            .preset-item input[type="checkbox"] { width:16px; height:16px; min-width:16px; min-height:16px; margin-top:3px; accent-color:#1f6feb; }
+            .preset-item-main { min-width:0; }
+            .preset-item-name { font-size:13px; font-weight:800; line-height:1.35; word-break:break-word; }
+            .preset-item.compact { padding:6px 8px; gap:6px; align-items:center; }
+            .preset-item.compact input[type="checkbox"] { margin-top:0; }
+            .preset-item.compact .preset-item-name { line-height:1.2; }
+            .preset-item-meta { margin-top:4px; color:#667085; font-size:11px; line-height:1.5; }
+            .preset-item-text { margin-top:5px; color:#52606d; font-size:12px; line-height:1.45; display:-webkit-box; -webkit-line-clamp:3; line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
+            .preset-tags { display:flex; gap:5px; flex-wrap:wrap; margin-top:5px; }
+            .preset-tag { border-radius:999px; background:#edf2f7; color:#52606d; padding:2px 7px; font-size:11px; font-weight:700; }
+            .preset-tag.warn { background:#fff0c2; color:#8a6100; }
+            .preset-item-actions { display:flex; flex-direction:column; gap:5px; }
+            .preset-item-actions .icon-btn { min-width:30px; min-height:28px; padding:0 8px; border-radius:8px; white-space:nowrap; }
+            .preset-list-hint { border:1px dashed #d0d7de; border-radius:10px; background:#fff; color:#667085; padding:9px 10px; font-size:12px; line-height:1.45; font-weight:700; }
+            .preset-empty-insert { width:100%; min-height:42px; border:1px dashed #2da44e; border-radius:10px; background:#f0fff4; color:#1a7f37; font-size:22px; line-height:1; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+            .preset-empty-insert:hover { background:#dcffe4; border-color:#1a7f37; }
+            .preset-editor { display:grid; grid-template-columns:minmax(200px,220px) minmax(0,1fr); gap:12px; }
+            .preset-panel { border:1px solid #d0d7de; border-radius:12px; background:#fff; overflow:hidden; }
+            .preset-panel-head { padding:10px 12px; border-bottom:1px solid #d0d7de; background:#f8fafc; font-size:14px; font-weight:800; }
+            .preset-panel-body { padding:12px; display:flex; flex-direction:column; gap:10px; }
+            .preset-template { border:1px solid #d8dee4; border-radius:8px; background:#fbfcfd; padding:9px; cursor:pointer; }
+            .preset-template strong { display:block; margin-bottom:4px; font-size:13px; }
+            .preset-template span { color:#667085; font-size:12px; line-height:1.45; }
+            .preset-form-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:9px; }
+            .preset-content-field { min-height:0; }
+            .preset-quick-row { display:flex; gap:6px; flex-wrap:wrap; padding:8px; border:1px solid #d0d7de; border-radius:8px; background:#f8fafc; }
+            .preset-quick-row button { border-radius:999px; min-height:28px; padding:4px 8px; font-size:12px; box-shadow:none; }
+            .preset-form-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+            .preset-link-action { border:none; background:transparent; color:#57606a; padding:6px 8px; min-height:34px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; font:inherit; font-size:12px; font-weight:800; text-decoration:none; box-shadow:none; }
+            .preset-link-action:hover { color:#24292f; text-decoration:underline; background:transparent; }
+            .preset-link-action.caution { color:#cf222e !important; }
+            .preset-link-action.preset-hidden { display:none !important; }
+            .preset-link-action .menu_button, .preset-link-action .prompt-manager-detach-action { color:inherit !important; }
+            .preset-target-edit { color:#000; }
+            .preset-dialog-mask { position:absolute; left:0; right:0; top:0; height:100%; display:none; place-items:center; padding:18px; background:rgba(15, 23, 42, .24); z-index:10005; border-radius:20px; }
+            .preset-dialog-mask.open { display:grid; }
+            .preset-dialog { width:min(620px, calc(100% - 24px)); max-height:calc(100% - 24px); overflow:auto; border-radius:14px; background:#fff; box-shadow:0 24px 70px rgba(15, 23, 42, .32); text-align:left; scrollbar-width:none; -ms-overflow-style:none; }
+            .preset-dialog::-webkit-scrollbar { width:0; height:0; display:none; }
+            #preset-edit-layer .preset-dialog { width:min(920px, calc(100% - 24px)); }
+            .preset-dialog-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid #d0d7de; }
+            .preset-dialog-head h3 { margin:0; font-size:17px; }
+            .preset-dialog-body { padding:14px 16px; display:flex; flex-direction:column; gap:10px; text-align:left; scrollbar-width:none; -ms-overflow-style:none; }
+            .preset-dialog-body::-webkit-scrollbar { width:0; height:0; display:none; }
+            .preset-detail-content { max-height:55vh; overflow:auto; white-space:pre-wrap; word-break:break-word; border:1px dashed #d0d7de; border-radius:10px; background:#fbfcfd; padding:12px; color:#24292f; font-size:13px; line-height:1.55; text-align:left; scrollbar-width:none; -ms-overflow-style:none; }
+            .preset-detail-content::-webkit-scrollbar { width:0; height:0; display:none; }
+            .preset-wide { width:100%; max-width:none; }
+            .punct-settings.preset-wide,
+            #preset-edit-layer .preset-dialog-body,
+            #preset-edit-content,
+            #preset-edit-layer .preset-quick-row {
+                scrollbar-width:none;
+                -ms-overflow-style:none;
+            }
+            .punct-settings.preset-wide::-webkit-scrollbar,
+            #preset-edit-layer .preset-dialog-body::-webkit-scrollbar,
+            #preset-edit-content::-webkit-scrollbar,
+            #preset-edit-layer .preset-quick-row::-webkit-scrollbar {
+                width:0;
+                height:0;
+                display:none;
+            }
+            .preset-hidden { display:none !important; }
+            .preset-empty { padding:32px 14px; text-align:center; color:#667085; border:1px dashed #d0d7de; border-radius:10px; background:#fff; }
+            .preset-badge { border:1px dashed #d0d7de; border-radius:999px; padding:3px 8px; font-size:11px; font-weight:700; color:#475467; background:#fff; white-space:nowrap; }
+            .preset-badge.warn { background:#fff0c2; color:#8a6100; border-color:#f2c94c; }
+
+            @media (max-width: 920px) {
+                .preset-setup-row, .preset-source-row, .preset-workbench, .preset-editor, .preset-form-grid { grid-template-columns:1fr; }
+            }
+            @media (max-width: 620px) {
+                .punct-settings { padding:10px; min-width:0; }
+                .monkey-main-nav { grid-template-columns:1fr auto; gap:6px; align-items:center; }
+                .monkey-help-btn { width:36px; height:36px; min-width:36px; font-size:14px; }
+                .preset-wide { width:100%; max-width:100%; }
+                .preset-shell { gap:10px; }
+                .preset-step, .preset-column { border-radius:10px; }
+                .preset-step-head { align-items:flex-start; flex-direction:column; }
+                .preset-step-body { padding:10px; }
+                .preset-setup-row, .preset-source-row { gap:8px; }
+                .preset-setup select, .preset-setup input, .preset-setup button, .preset-step select, .preset-step input, .preset-step button { width:100%; }
+                .preset-toggle-group { flex-direction:column; align-items:stretch; }
+                .preset-toggle { justify-content:flex-start; }
+                .preset-column-title, .preset-toolbar { flex-direction:column; align-items:stretch; }
+                .preset-column-tools, .preset-column-tools.target-tools { grid-template-columns:1fr; }
+                .preset-column-tools button { min-height:34px; padding:6px 8px; white-space:normal; line-height:1.25; }
+                .preset-list { min-height:280px; max-height:none; }
+                .preset-item { grid-template-columns:1fr; }
+                .preset-item input[type="checkbox"] { margin:0; }
+                .preset-item-actions { flex-direction:row; justify-content:flex-end; }
+                .preset-item-actions .icon-btn { width:auto; min-width:36px; }
+                .preset-category-strip { max-height:150px; overflow:auto; }
+                .preset-dialog-mask { padding:0; border-radius:10px; }
+                .punct-settings.preset-editor-open { overflow:hidden; }
+                #preset-edit-layer .preset-dialog { width:100%; height:92%; max-height:92%; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; }
+                #preset-edit-layer .preset-dialog-head { flex:0 0 auto; padding:8px 10px; }
+                #preset-edit-layer .preset-dialog-head h3 { font-size:15px; }
+                #preset-edit-layer .preset-dialog-body { flex:1 1 auto; min-height:0; overflow:auto; padding:8px; gap:6px; }
+                #preset-edit-layer .preset-form-grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; }
+                #preset-edit-layer .preset-form-grid:first-child .punct-field:first-child { grid-column:1 / -1; }
+                #preset-edit-layer .preset-form-grid .punct-field[style] { grid-column:1 / -1 !important; }
+                #preset-edit-layer .punct-field { gap:3px; margin-bottom:0; }
+                #preset-edit-layer .punct-field label { font-size:11px; }
+                #preset-edit-layer .punct-field input, #preset-edit-layer .punct-field select { height:30px; padding:5px 8px; border-radius:10px; font-size:12px; }
+                #preset-edit-layer .preset-quick-row { max-height:58px; overflow:auto; padding:5px; gap:4px; scrollbar-width:none; -ms-overflow-style:none; }
+                #preset-edit-layer .preset-quick-row::-webkit-scrollbar { width:0; height:0; display:none; }
+                #preset-edit-layer .preset-quick-row button, #preset-edit-layer .cmd-quick-btn { min-height:24px; padding:3px 7px; font-size:11px; }
+                #preset-edit-layer .preset-content-field { flex:1 1 auto; min-height:180px; display:flex; flex-direction:column; }
+                #preset-edit-content { flex:1 1 auto; min-height:120px; height:auto; overflow:auto; resize:none; scrollbar-width:none; -ms-overflow-style:none; }
+                #preset-edit-content::-webkit-scrollbar { width:0; height:0; display:none; }
+                #preset-edit-layer .preset-form-actions { flex:0 0 auto; gap:6px; }
+                #preset-edit-layer .preset-form-actions .punct-action { min-height:32px; padding:6px 9px; font-size:12px; }
+            }
         </style>
     `,
 
@@ -906,8 +1229,8 @@ const PunctuationButtons = {
                 <div class="cmd-confirm-text" id="custom-modal-msg"></div>
                 <input type="text" id="custom-modal-input" style="display:none; width:100%; box-sizing:border-box; margin-bottom:16px; padding:10px; border-radius:14px; border:1px solid rgba(0,0,0,0.15); font-family:inherit; outline:none;">
                 <div class="cmd-confirm-actions">
-                    <button class="punct-action" id="custom-modal-cancel" style="background:#fff; color:#000;">${UI_TEXT.actions.cancel}</button>
-                    <button class="punct-action" id="custom-modal-ok" style="background:#000; color:#fff;">${UI_TEXT.modal.ok}</button>
+                    <button class="punct-action" id="custom-modal-cancel">${UI_TEXT.actions.cancel}</button>
+                    <button class="punct-action" id="custom-modal-ok">${UI_TEXT.modal.ok}</button>
                 </div>
             </div>
         </div>
@@ -919,8 +1242,58 @@ const PunctuationButtons = {
                 </div>
                 <div class="cmd-manager-list" id="cmd-manager-list"></div>
                 <div class="cmd-manager-actions">
-                    <button class="punct-action" id="cmd-manager-delete" style="color:#000;">删除选中</button>
-                    <button class="punct-action" id="cmd-manager-export" style="background:#000; color:#fff;">导出选中</button>
+                    <button class="punct-action" id="cmd-manager-delete">删除选中</button>
+                    <button class="punct-action" id="cmd-manager-export">导出选中</button>
+                </div>
+            </div>
+        </div>
+        <div class="cmd-modal-overlay" id="monkey-help-layer">
+            <div class="monkey-help-box">
+                <div class="monkey-help-head">
+                    <div class="monkey-help-title">使用说明</div>
+                    <button class="tag-manage-btn back-mode" id="monkey-help-close" title="关闭">×</button>
+                </div>
+                <div class="monkey-help-content">
+					<details class="monkey-help-section" open>
+                        <summary>猴子有话说</summary>
+                        <ul>
+                            <li>插件还在更新期，许愿或者反馈bug可以联系🐵，尽量都会解决的</li>
+                            <li>感兴趣的请支持猴子的api小站猴山api（非公益站）🐵是纯贩子</li>
+							<li>小站地址</li>
+							<li>https://monkeyapi.apimonkey.online/</li>
+							<li>欢迎品尝</li>
+                            <li>插件反馈问题或许愿可加群1018189124</li>
+                        </ul>
+                    </details>
+                    <details class="monkey-help-section">
+                        <summary>指令仓库</summary>
+                        <ul>
+                            <li>按分类保存常用指令，点击指令可快速连同包裹格式一起复制当前指令。</li>
+                            <li>新建或编辑指令时，可以给指令添加标签，便于筛选和管理。</li>
+                            <li>分类格式可为当前分类设置统一前缀和后缀，指令复制时会自动拼接。</li>
+                            <li>管理模式支持批量选择、批量删除和批量导出。</li>
+                        </ul>
+                    </details>
+                    <details class="monkey-help-section">
+                        <summary>符号编辑</summary>
+                        <ul>
+                            <li>可以新增单侧符号或成对符号，用于快速包裹文本或插入。</li>
+                            <li>开启行内符号后，输入框附近会显示常用符号快捷按钮。</li>
+                            <li>符号编辑页可调整显示状态和顺序，也可以删除自定义符号。</li>
+                            <li>符号按钮会同时参与快捷插入区域，便于写预设和指令。</li>
+                        </ul>
+                    </details>
+                    <details class="monkey-help-section">
+                        <summary>预设编辑</summary>
+                        <ul>
+                            <li>左侧选择源内容，右侧选择目标预设或目标指令仓库。</li>
+							<li>移动端布局问题，会变成上方选择源内容，下方选择目标预设或目标指令仓库。</li>
+                            <li>目标为预设时，勾选源内容条目后点击目标内容条目，可插入到该条目上方。</li>
+                            <li>目标为指令仓库时，勾选原内容条目后点击空分类里的加号，可导入当前分类。</li>
+                            <li>支持对目标预设条目进行编辑，可取消对当前条目的插入，也可将未插入条目进行插入。</li>
+                            <li>目标预设条目支持批量删除</li>
+                        </ul>
+                    </details>
                 </div>
             </div>
         </div>
@@ -934,7 +1307,7 @@ const PunctuationButtons = {
         const $ = window.jQuery;
 
         let state = {
-            activeMainView: initialView === 'symbols' ? 'symbols' : 'commands',
+            activeMainView: initialView === 'symbols' ? 'symbols' : (initialView === 'presets' ? 'presets' : 'commands'),
             activeTab: Object.keys(DEFAULT_CMD_CATEGORIES)[0],
             searchText: '',
             filterTags: [], 
@@ -956,9 +1329,13 @@ const PunctuationButtons = {
         const $wrap = $(`
             <div class="punct-settings">
                 ${PunctuationButtons.baseCss()}
-                <div class="punct-tabs monkey-main-tabs">
-                    <button class="punct-tab monkey-main-tab ${state.activeMainView === 'commands' ? 'active' : ''}" data-main-view="commands">${UI_TEXT.mainTabs.commands}</button>
-                    <button class="punct-tab monkey-main-tab ${state.activeMainView === 'symbols' ? 'active' : ''}" data-main-view="symbols">${UI_TEXT.mainTabs.symbols}</button>
+                <div class="monkey-main-nav">
+                    <div class="punct-tabs monkey-main-tabs">
+                        <button class="punct-tab monkey-main-tab ${state.activeMainView === 'commands' ? 'active' : ''}" data-main-view="commands">${UI_TEXT.mainTabs.commands}</button>
+                        <button class="punct-tab monkey-main-tab ${state.activeMainView === 'symbols' ? 'active' : ''}" data-main-view="symbols">${UI_TEXT.mainTabs.symbols}</button>
+                        <button class="punct-tab monkey-main-tab ${state.activeMainView === 'presets' ? 'active' : ''}" data-main-view="presets">预设编辑</button>
+                    </div>
+                    <button class="punct-action monkey-help-btn" id="monkey-help-open" type="button" title="使用说明">💡</button>
                 </div>
                 <div data-main-panel="commands">
                 <div class="punct-head" style="justify-content:flex-end;">
@@ -998,8 +1375,8 @@ const PunctuationButtons = {
                         <input type="text" id="cmd-cat-suffix" placeholder="${UI_TEXT.fields.suffixPlaceholder}" style="font-size:14px; padding:10px;">
                     </div>
                     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
-                        <button class="punct-action" id="cmd-cat-cancel-btn" style="background:#fff; color:#000;">${UI_TEXT.actions.cancel}</button>
-                        <button class="punct-action" id="cmd-cat-save-btn" style="background:#000; color:#fff;">${UI_TEXT.actions.saveFormat}</button>
+                        <button class="punct-action" id="cmd-cat-cancel-btn">${UI_TEXT.actions.cancel}</button>
+                        <button class="punct-action" id="cmd-cat-save-btn">${UI_TEXT.actions.saveFormat}</button>
                     </div>
                 </div>
 
@@ -1018,8 +1395,8 @@ const PunctuationButtons = {
                         <div class="cmd-tag-editor" id="cmd-editor-tags"></div>
                     </div>
                     <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
-                        <button class="punct-action" id="cmd-cancel-btn" style="background:#fff; color:#000;">${UI_TEXT.actions.cancel}</button>
-                        <button class="punct-action" id="cmd-save-btn" style="background:#000; color:#fff;">${UI_TEXT.actions.saveCommand}</button>
+                        <button class="punct-action" id="cmd-cancel-btn">${UI_TEXT.actions.cancel}</button>
+                        <button class="punct-action" id="cmd-save-btn">${UI_TEXT.actions.saveCommand}</button>
                     </div>
                 </div>
 
@@ -1038,6 +1415,180 @@ const PunctuationButtons = {
                     </div>
                     <div class="punct-panel" id="symbol-content"></div>
                 </div>
+                <div data-main-panel="presets" style="display:none;">
+                    <div class="preset-shell">
+                        <div class="preset-setup">
+                            <div class="preset-step">
+                                <div class="preset-step-head">
+                                    <h4>1. 选择来源</h4>
+                                </div>
+                                <div class="preset-step-body">
+                                    <div class="preset-setup-row">
+                                        <div class="preset-field">
+                                            <label>源</label>
+                                            <select id="preset-source-kind">
+                                                <option value="preset">源预设</option>
+                                                <option value="commands">指令仓库</option>
+                                            </select>
+                                        </div>
+                                        <div class="preset-field" id="preset-source-preset-field">
+                                            <label>源预设</label>
+                                            <select id="preset-source-preset"><option value="">请选择源预设</option></select>
+                                        </div>
+                                        <button class="punct-action" id="preset-current-source">当前预设为源</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="preset-step">
+                                <div class="preset-step-head">
+                                    <h4>2. 选择目标</h4>
+                                </div>
+                                <div class="preset-step-body">
+                                    <div class="preset-setup-row preset-target-setup-row">
+                                        <div class="preset-field">
+                                            <label>目标类型</label>
+                                            <select id="preset-target-kind">
+                                                <option value="preset">目标预设</option>
+                                                <option value="commands">指令仓库</option>
+                                            </select>
+                                        </div>
+                                        <div class="preset-field">
+                                            <label>目标预设</label>
+                                            <select id="preset-target-preset"><option value="">请选择目标预设</option></select>
+                                        </div>
+                                        <button class="punct-action" id="preset-current-target">当前预设为目标</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="preset-workbench">
+                            <div class="preset-column">
+                                <div class="preset-column-head">
+                                    <div class="preset-column-title">
+                                        <h4 id="preset-source-title">源内容</h4>
+                                        <div class="preset-column-title-actions">
+                                            <span class="preset-badge" id="preset-source-count">0 条</span>
+                                            <button class="punct-action preset-collapse-btn" id="preset-source-collapse" type="button">折叠</button>
+                                        </div>
+                                    </div>
+                                    <div class="preset-column-tools">
+                                        <input type="text" id="preset-source-search" placeholder="搜索源内容">
+                                        <button class="punct-action" id="preset-source-all">全选</button>
+                                        <button class="punct-action" id="preset-source-none">清空</button>
+                                    </div>
+                                    <div class="preset-field preset-hidden" id="preset-command-category-strip-field">
+                                        <label>分类快捷选择</label>
+                                        <div class="preset-category-strip" id="preset-command-category-strip"></div>
+                                    </div>
+                                </div>
+                                <div class="preset-list" id="preset-source-list"></div>
+                            </div>
+
+                            <div class="preset-column">
+                                <div class="preset-column-head">
+                                    <div class="preset-column-title">
+                                        <h4 id="preset-target-title">目标预设</h4>
+                                        <div class="preset-column-title-actions">
+                                            <span class="preset-badge" id="preset-target-count">0 条</span>
+                                            <button class="punct-action preset-collapse-btn" id="preset-target-collapse" type="button">折叠</button>
+                                        </div>
+                                    </div>
+                                    <div class="preset-column-tools target-tools">
+                                        <input type="text" id="preset-target-search" placeholder="搜索目标条目">
+                                        <select id="preset-target-mode">
+                                            <option value="inserted">已插入条目</option>
+                                            <option value="uninserted">显示未插入提示词</option>
+                                            <option value="all">显示全部</option>
+                                        </select>
+                                        <button class="punct-action" id="preset-target-all">全选</button>
+                                        <button class="punct-action" id="preset-delete-target">批量删除</button>
+                                    </div>
+                                    <div class="preset-field preset-hidden" id="preset-target-command-category-field">
+                                        <label>目标指令分类</label>
+                                        <select id="preset-target-command-category"></select>
+                                    </div>
+                                    <div class="preset-field preset-hidden" id="preset-target-command-category-strip-field">
+                                        <label>分类快捷选择</label>
+                                        <div class="preset-category-strip" id="preset-target-command-category-strip"></div>
+                                    </div>
+                                </div>
+                                <div class="preset-list" id="preset-target-list"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="preset-dialog-mask" id="preset-edit-layer">
+                        <div class="preset-dialog">
+                            <div class="preset-dialog-head">
+                                <h3>编辑目标条目</h3>
+                                <button class="tag-manage-btn back-mode" id="preset-edit-close" title="关闭">×</button>
+                            </div>
+                            <div class="preset-dialog-body">
+                                <div class="preset-form-grid">
+                                    <div class="punct-field">
+                                        <label>条目名称</label>
+                                        <input type="text" id="preset-edit-name">
+                                    </div>
+                                    <div class="punct-field">
+                                        <label>角色</label>
+                                        <select id="preset-edit-role">
+                                            <option value="system">system</option>
+                                            <option value="user">user</option>
+                                            <option value="assistant">assistant</option>
+                                        </select>
+                                    </div>
+                                    <div class="punct-field">
+                                        <label>注入位置</label>
+                                        <select id="preset-edit-position">
+                                            <option value="relative">相对</option>
+                                            <option value="chat">聊天中</option>
+                                        </select>
+                                    </div>
+                                    <div class="punct-field">
+                                        <label>注入深度</label>
+                                        <input type="number" id="preset-edit-depth" min="0" max="100">
+                                    </div>
+                                </div>
+                                <div class="preset-form-grid">
+                                    <div class="punct-field">
+                                        <label>注入顺序</label>
+                                        <input type="number" id="preset-edit-order">
+                                    </div>
+                                    <div class="punct-field" style="grid-column: span 3;">
+                                        <label>触发条件，逗号分隔</label>
+                                        <input type="text" id="preset-edit-triggers" placeholder="user, assistant">
+                                    </div>
+                                </div>
+                                <div class="punct-field preset-content-field">
+                                    <label>内容</label>
+                                    <div class="preset-quick-row" id="preset-edit-quick-row">
+                                        ${quickInsertsHtml}
+                                    </div>
+                                    <textarea id="preset-edit-content" rows="8"></textarea>
+                                </div>
+                                <div class="preset-form-actions">
+                                    <button class="preset-link-action preset-hidden" id="preset-edit-detach" type="button" title="取消插入"><i class="prompt-manager-detach-action caution fa-solid fa-chain-broken fa-xs"></i></button>
+                                    <button class="preset-link-action caution preset-hidden" id="preset-edit-save-insert" type="button" title="保存并插入"><i class="menu_button fa-chain fa-solid fa-fw interactable"></i></button>
+                                    <button class="punct-action" id="preset-edit-cancel">取消</button>
+                                    <button class="punct-action" id="preset-edit-save">保存</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="preset-dialog-mask" id="preset-detail-layer">
+                        <div class="preset-dialog">
+                            <div class="preset-dialog-head">
+                                <h3 id="preset-detail-title">条目详情</h3>
+                                <button class="tag-manage-btn back-mode" id="preset-detail-close" title="关闭">×</button>
+                            </div>
+                            <div class="preset-dialog-body">
+                                <div class="preset-tags" id="preset-detail-meta"></div>
+                                <div class="preset-detail-content" id="preset-detail-content"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 ${PunctuationButtons.modalHtml}
             </div>
         `);
@@ -1055,13 +1606,13 @@ const PunctuationButtons = {
             
             if (isPromptMode) {
                 $input.val(options.defaultVal || '').show();
-                $wrap.find('#custom-modal-ok').css('background', '#222').text(UI_TEXT.modal.ok);
+            $wrap.find('#custom-modal-ok').text(UI_TEXT.modal.ok);
             } else {
                 $input.hide();
                 if (options.isAlert) {
-                    $wrap.find('#custom-modal-ok').css('background', '#222').text(UI_TEXT.modal.gotIt);
+                    $wrap.find('#custom-modal-ok').text(UI_TEXT.modal.gotIt);
                 } else {
-                    $wrap.find('#custom-modal-ok').css('background', '#000').text(options.okText || UI_TEXT.modal.confirmAction);
+                    $wrap.find('#custom-modal-ok').text(options.okText || UI_TEXT.modal.confirmAction);
                 }
             }
             
@@ -1146,6 +1697,626 @@ const PunctuationButtons = {
             return categories.includes(categoryName) ? categoryName : categories[0];
         };
 
+        const presetState = {
+            sourceKind: 'preset',
+            targetKind: 'preset',
+            sourcePreset: '',
+            targetPreset: '',
+            sourceCategory: Object.keys(DEFAULT_CMD_CATEGORIES)[0],
+            targetCategory: Object.keys(DEFAULT_CMD_CATEGORIES)[0],
+            sourceSearch: '',
+            targetSearch: '',
+            targetMode: 'inserted',
+            sourceCollapsed: false,
+            targetCollapsed: false,
+            sourceSelection: new Set(),
+            targetSelection: new Set(),
+            editEntry: null,
+            editIsNew: false,
+            editShouldInsert: false,
+        };
+
+        const presetTimestamp = () => {
+            const now = new Date();
+            const pad = (value) => String(value).padStart(2, '0');
+            return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}`;
+        };
+
+        const presetApiInfo = () => {
+            try {
+                const context = window.SillyTavern?.getContext?.() || window.parent?.SillyTavern?.getContext?.() || {};
+                const mainApi = context.mainApi;
+                const manager = context.getPresetManager?.(mainApi === 'koboldhorde' ? 'kobold' : mainApi) || context.presetManager;
+                if (!manager) return null;
+                const presetNames = (() => {
+                    try {
+                        const list = manager.getPresetList?.();
+                        const normalizeNames = (items) => Array.from(new Set((items || [])
+                            .map((item) => typeof item === 'string' ? item : (item?.name || item?.preset_name || item?.value))
+                            .filter(Boolean)
+                            .map(String)));
+                        if (Array.isArray(list?.preset_names)) return normalizeNames(list.preset_names);
+                        if (list?.preset_names && typeof list.preset_names === 'object') return normalizeNames(Object.keys(list.preset_names));
+                        if (Array.isArray(list?.presets)) return normalizeNames(list.presets);
+                        if (list?.presets && typeof list.presets === 'object') return normalizeNames(Object.keys(list.presets));
+                        if (Array.isArray(list)) return normalizeNames(list);
+                        if (Array.isArray(manager.preset_names)) return normalizeNames(manager.preset_names);
+                        if (manager.preset_names && typeof manager.preset_names === 'object') return normalizeNames(Object.keys(manager.preset_names));
+                        return [];
+                    } catch (_) {
+                        return [];
+                    }
+                })();
+                return { context, mainApi, presetManager: manager, presetNames };
+            } catch (error) {
+                return null;
+            }
+        };
+
+        const getPresetNames = () => {
+            const names = presetApiInfo()?.presetNames || [];
+            const current = getLoadedPresetName();
+            return current && !names.includes(current) ? [current, ...names] : names;
+        };
+        const getLoadedPresetName = () => window.getLoadedPresetName?.() || window.TavernHelper?.getLoadedPresetName?.() || null;
+        const cloneData = (value) => JSON.parse(JSON.stringify(value));
+
+        const getPresetDataByName = (name) => {
+            const apiInfo = presetApiInfo();
+            if (!apiInfo || !name) return null;
+            try {
+                return apiInfo.presetManager.getCompletionPresetByName(name);
+            } catch (error) {
+                return null;
+            }
+        };
+
+        const savePresetData = async (name, data) => {
+            const apiInfo = presetApiInfo();
+            if (!apiInfo) throw new Error('无法获取预设管理器');
+            await apiInfo.presetManager.savePreset(name, data);
+        };
+
+        const ensureOrderBucket = (presetData) => {
+            if (!presetData.prompt_order) presetData.prompt_order = [];
+            let bucket = presetData.prompt_order.find((order) => order.character_id === 100001);
+            if (!bucket) {
+                bucket = { character_id: 100001, order: [] };
+                presetData.prompt_order.push(bucket);
+            }
+            return bucket;
+        };
+
+        const ensureUniqueTargetName = (presetData, baseName) => {
+            const existingNames = new Set((presetData.prompts || []).map((item) => item && item.name).filter(Boolean));
+            if (!existingNames.has(baseName)) return baseName;
+            const stamp = presetTimestamp();
+            let candidate = `${baseName}_${stamp}`;
+            let index = 2;
+            while (existingNames.has(candidate)) {
+                candidate = `${baseName}_${stamp}_${index}`;
+                index += 1;
+            }
+            return candidate;
+        };
+
+        const normalizePromptItem = (prompt, enabled = true, isUninserted = false) => ({
+            ...cloneData(prompt),
+            enabled: !!enabled,
+            isUninserted: !!isUninserted,
+        });
+
+        const getPromptEntriesFromPreset = (presetData, mode = 'all') => {
+            const prompts = Array.isArray(presetData?.prompts)
+                ? presetData.prompts.filter((prompt) => prompt && !prompt.system_prompt && !prompt.marker && String(prompt.name || '').trim())
+                : [];
+            const orderBucket = presetData?.prompt_order?.find((order) => order.character_id === 100001);
+            const ordered = [];
+            const insertedIds = new Set();
+
+            if (orderBucket?.order?.length) {
+                orderBucket.order.forEach((orderEntry) => {
+                    const prompt = prompts.find((item) => item.identifier === orderEntry.identifier);
+                    if (!prompt) return;
+                    insertedIds.add(prompt.identifier);
+                    ordered.push(normalizePromptItem(prompt, orderEntry.enabled !== false, false));
+                });
+            }
+
+            const uninserted = prompts
+                .filter((prompt) => !insertedIds.has(prompt.identifier))
+                .map((prompt) => normalizePromptItem(prompt, false, true));
+
+            if (mode === 'inserted') return ordered;
+            if (mode === 'uninserted') return uninserted;
+            return ordered.concat(uninserted);
+        };
+
+        const getAvailableCommandCategories = () => {
+            const categories = new Set(Object.keys(PunctuationButtons.loadCategorySettings()));
+            PunctuationButtons.loadCommands().forEach((command) => {
+                if (command?.category) categories.add(String(command.category));
+            });
+            const result = Array.from(categories).filter(Boolean);
+            return result.length ? result : Object.keys(DEFAULT_CMD_CATEGORIES);
+        };
+
+        const normalizePresetSourceCategory = () => {
+            const categories = getAvailableCommandCategories();
+            if (!categories.includes(presetState.sourceCategory)) {
+                presetState.sourceCategory = categories[0] || Object.keys(DEFAULT_CMD_CATEGORIES)[0];
+            }
+            return presetState.sourceCategory;
+        };
+
+        const normalizePresetTargetCategory = () => {
+            const categories = getAvailableCommandCategories();
+            if (!categories.includes(presetState.targetCategory)) {
+                presetState.targetCategory = categories[0] || Object.keys(DEFAULT_CMD_CATEGORIES)[0];
+            }
+            return presetState.targetCategory;
+        };
+
+        const getSourceEntries = () => {
+            if (presetState.sourceKind === 'commands') {
+                const selectedCategory = normalizePresetSourceCategory();
+                return PunctuationButtons.loadCommands()
+                    .filter((command) => String(command.category || '') === selectedCategory)
+                    .map((command) => ({
+                        sourceType: 'command',
+                        commandId: command.id,
+                        name: command.title || command.text?.slice(0, 12) || '指令内容',
+                        content: command.text || '',
+                        role: 'system',
+                        isCommand: true,
+                    }))
+                    .filter((entry) => {
+                        const query = presetState.sourceSearch.trim().toLowerCase();
+                        if (!query) return true;
+                        return [entry.content, entry.name].some((value) => String(value || '').toLowerCase().includes(query));
+                    });
+            }
+            if (!presetState.sourcePreset) return [];
+            return getPromptEntriesFromPreset(getPresetDataByName(presetState.sourcePreset), 'all').filter((entry) => {
+                const query = presetState.sourceSearch.trim().toLowerCase();
+                if (!query) return true;
+                return [entry.name, entry.content, entry.role, entry.injection_order, entry.injection_depth]
+                    .map((value) => String(value ?? ''))
+                    .join(' ')
+                    .toLowerCase()
+                    .includes(query);
+            });
+        };
+
+        const getTargetEntries = () => {
+            if (presetState.targetKind === 'commands') {
+                const selectedCategory = normalizePresetTargetCategory();
+                return PunctuationButtons.loadCommands()
+                    .filter((command) => String(command.category || '') === selectedCategory)
+                    .map((command) => ({
+                        sourceType: 'command',
+                        commandId: command.id,
+                        identifier: command.id,
+                        name: command.title || command.text?.slice(0, 12) || '指令内容',
+                        content: command.text || '',
+                        role: '指令仓库',
+                        tags: Array.isArray(command.tags) ? command.tags : [],
+                    }))
+                    .filter((entry) => {
+                        const query = presetState.targetSearch.trim().toLowerCase();
+                        if (!query) return true;
+                        return [entry.name, entry.content, entry.role, ...(entry.tags || [])]
+                            .map((value) => String(value ?? ''))
+                            .join(' ')
+                            .toLowerCase()
+                            .includes(query);
+                    });
+            }
+            if (!presetState.targetPreset) return [];
+            return getPromptEntriesFromPreset(getPresetDataByName(presetState.targetPreset), presetState.targetMode).filter((entry) => {
+                const query = presetState.targetSearch.trim().toLowerCase();
+                if (!query) return true;
+                return [entry.name, entry.content, entry.role, entry.injection_order, entry.injection_depth]
+                    .map((value) => String(value ?? ''))
+                    .join(' ')
+                    .toLowerCase()
+                    .includes(query);
+            });
+        };
+
+        const commandCategoryOptions = () => {
+            normalizePresetSourceCategory();
+            return getAvailableCommandCategories()
+                .map((category) => `<option value="${PunctuationButtons.escapeHtml(category)}" ${presetState.sourceCategory === category ? 'selected' : ''}>${PunctuationButtons.escapeHtml(category)}</option>`)
+                .join('');
+        };
+
+        const targetCommandCategoryOptions = () => {
+            normalizePresetTargetCategory();
+            return getAvailableCommandCategories()
+                .map((category) => `<option value="${PunctuationButtons.escapeHtml(category)}" ${presetState.targetCategory === category ? 'selected' : ''}>${PunctuationButtons.escapeHtml(category)}</option>`)
+                .join('');
+        };
+
+        const commandCategoryButtons = () => {
+            normalizePresetSourceCategory();
+            return getAvailableCommandCategories()
+                .map((category) => `<button type="button" class="${presetState.sourceCategory === category ? 'active' : ''}" data-preset-category="${PunctuationButtons.escapeHtml(category)}">${PunctuationButtons.escapeHtml(category)}</button>`)
+                .join('');
+        };
+
+        const targetCommandCategoryButtons = () => {
+            normalizePresetTargetCategory();
+            return getAvailableCommandCategories()
+                .map((category) => `<button type="button" class="${presetState.targetCategory === category ? 'active' : ''}" data-preset-target-category="${PunctuationButtons.escapeHtml(category)}">${PunctuationButtons.escapeHtml(category)}</button>`)
+                .join('');
+        };
+
+        const fillPresetSelectors = () => {
+            const names = getPresetNames();
+            const selectedSource = presetState.sourcePreset;
+            const selectedTarget = presetState.targetPreset;
+            $wrap.find('#preset-source-preset').html(`<option value="">请选择源预设</option>${names.map((name) => `<option value="${PunctuationButtons.escapeHtml(name)}" ${selectedSource === name ? 'selected' : ''}>${PunctuationButtons.escapeHtml(name)}</option>`).join('')}`);
+            $wrap.find('#preset-target-preset').html(`<option value="">请选择目标预设</option>${names.map((name) => `<option value="${PunctuationButtons.escapeHtml(name)}" ${selectedTarget === name ? 'selected' : ''}>${PunctuationButtons.escapeHtml(name)}</option>`).join('')}`);
+            $wrap.find('#preset-command-category-strip').html(commandCategoryButtons());
+            $wrap.find('#preset-target-command-category').html(targetCommandCategoryOptions());
+            $wrap.find('#preset-target-command-category-strip').html(targetCommandCategoryButtons());
+        };
+
+        const renderPresetSourceList = () => {
+            const entries = getSourceEntries();
+            presetState.sourceEntries = entries;
+            $wrap.find('#preset-source-count').text(`${entries.length} 条`);
+            const hint = presetState.sourceKind === 'commands'
+                ? '<div class="preset-list-hint">点击条目查看完整内容；勾选要插入的具体指令后，点击右侧目标条目即可插入到它上方。写入预设时只会插入指令内容，默认 system。</div>'
+                : '<div class="preset-list-hint">点击条目查看完整内容；勾选源预设条目后，点击右侧目标条目即可插入到它上方。源预设不会被修改。</div>';
+            if (!entries.length) {
+                const emptyText = presetState.sourceKind === 'commands'
+                    ? `当前分类「${PunctuationButtons.escapeHtml(presetState.sourceCategory)}」没有指令，请切换分类或先在指令仓库新增指令。`
+                    : (presetState.sourcePreset ? '当前源预设没有可插入条目。' : '请选择源预设。');
+                $wrap.find('#preset-source-list').html(`${hint}<div class="preset-empty">${emptyText}</div>`);
+                return;
+            }
+            const html = entries.map((entry, index) => {
+                const id = entry.identifier || entry.commandId || `source-${index}`;
+                const checked = presetState.sourceSelection.has(id) ? 'checked' : '';
+                const isCommandSource = entry.sourceType === 'command';
+                const itemClass = isCommandSource ? '' : ' compact';
+                const badgeHtml = entry.isUninserted ? '<span class="preset-tag warn">未插入</span>' : '';
+                const roleMeta = isCommandSource
+                    ? '<span class="preset-tag">指令仓库</span><span class="preset-tag">system</span>'
+                    : '';
+                const previewHtml = isCommandSource
+                    ? `<div class="preset-item-text">${PunctuationButtons.escapeHtml(entry.content || '')}</div>`
+                    : '';
+                return `
+                    <article class="preset-item clickable${itemClass} ${entry.isUninserted ? 'uninserted' : ''}" data-source-detail="${PunctuationButtons.escapeHtml(id)}" data-id="${PunctuationButtons.escapeHtml(id)}">
+                        <input type="checkbox" data-source-check="${PunctuationButtons.escapeHtml(id)}" ${checked}>
+                        <div class="preset-item-main">
+                            <div class="preset-item-name">${PunctuationButtons.escapeHtml(entry.name || '未命名')}</div>
+                            ${roleMeta || badgeHtml ? `<div class="preset-tags">${roleMeta}${badgeHtml}</div>` : ''}
+                            ${previewHtml}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+            $wrap.find('#preset-source-list').html(`${hint}${html}`);
+        };
+
+        const renderPresetTargetList = () => {
+            const entries = getTargetEntries();
+            presetState.targetEntries = entries;
+            $wrap.find('#preset-target-count').text(`${entries.length} 条`);
+            if (presetState.targetKind === 'commands') {
+                if (!entries.length) {
+                    $wrap.find('#preset-target-list').html(`<button class="preset-empty-insert" id="preset-command-empty-insert" type="button" title="插入已选内容">＋</button>`);
+                    return;
+                }
+                const html = entries.map((entry, index) => {
+                    const id = entry.identifier || entry.commandId || `target-${index}`;
+                    const checked = presetState.targetSelection.has(id) ? 'checked' : '';
+                    const tagHtml = (entry.tags || []).slice(0, 4).map((tag) => `<span class="preset-tag">${PunctuationButtons.escapeHtml(tag)}</span>`).join('');
+                    return `
+                        <article class="preset-item" data-id="${PunctuationButtons.escapeHtml(id)}">
+                            <input type="checkbox" data-target-check="${PunctuationButtons.escapeHtml(id)}" ${checked}>
+                            <div class="preset-item-main">
+                                <div class="preset-item-name">${PunctuationButtons.escapeHtml(entry.name || '未命名')}</div>
+                                <div class="preset-tags"><span class="preset-tag">指令仓库</span>${tagHtml}</div>
+                                <div class="preset-item-text">${PunctuationButtons.escapeHtml(entry.content || '')}</div>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+                $wrap.find('#preset-target-list').html(html);
+                return;
+            }
+            if (!presetState.targetPreset) {
+                $wrap.find('#preset-target-list').html('<div class="preset-empty">请选择目标预设</div>');
+                return;
+            }
+            if (!entries.length) {
+                $wrap.find('#preset-target-list').html('<div class="preset-empty">没有可显示的目标条目</div>');
+                return;
+            }
+            const html = entries.map((entry, index) => {
+                const id = entry.identifier || `target-${index}`;
+                const checked = presetState.targetSelection.has(id) ? 'checked' : '';
+                const isUninserted = !!entry.isUninserted;
+                return `
+                    <article class="preset-item clickable ${isUninserted ? 'uninserted' : ''}" data-target-drop="${PunctuationButtons.escapeHtml(id)}" data-id="${PunctuationButtons.escapeHtml(id)}">
+                        <input type="checkbox" data-target-check="${PunctuationButtons.escapeHtml(id)}" ${checked}>
+                        <div class="preset-item-main">
+                            <div class="preset-item-name">${PunctuationButtons.escapeHtml(entry.name || '未命名')}</div>
+                        </div>
+                        <div class="preset-item-actions">
+                            <button class="icon-btn preset-target-edit" data-target-edit="${PunctuationButtons.escapeHtml(id)}" title="编辑">✎</button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+            $wrap.find('#preset-target-list').html(`${html}`);
+        };
+
+        const renderPresetPanel = () => {
+            fillPresetSelectors();
+            $wrap.find('#preset-source-kind').val(presetState.sourceKind);
+            $wrap.find('#preset-target-kind').val(presetState.targetKind);
+            $wrap.find('#preset-source-search').val(presetState.sourceSearch);
+            $wrap.find('#preset-target-search').val(presetState.targetSearch);
+            $wrap.find('#preset-target-mode').val(presetState.targetMode);
+            $wrap.find('#preset-source-title').text(presetState.sourceKind === 'commands' ? `选择要插入的指令：${presetState.sourceCategory}` : `源预设: ${presetState.sourcePreset || '未选择'}`);
+            $wrap.find('#preset-target-title').text(presetState.targetKind === 'commands' ? `目标指令仓库: ${presetState.targetCategory}` : `目标预设: ${presetState.targetPreset || '未选择'}`);
+            $wrap.find('#preset-source-preset-field').toggleClass('preset-hidden', presetState.sourceKind !== 'preset');
+            $wrap.find('#preset-command-category-strip-field').toggleClass('preset-hidden', presetState.sourceKind !== 'commands');
+            $wrap.find('#preset-target-preset').closest('.preset-field').toggleClass('preset-hidden', presetState.targetKind !== 'preset');
+            $wrap.find('#preset-current-target, #preset-target-mode, #preset-delete-target').toggleClass('preset-hidden', presetState.targetKind !== 'preset');
+            $wrap.find('#preset-target-command-category-field').toggleClass('preset-hidden', presetState.targetKind !== 'commands');
+            $wrap.find('#preset-target-command-category-strip-field').toggleClass('preset-hidden', presetState.targetKind !== 'commands');
+            $wrap.find('#preset-source-collapse').text(presetState.sourceCollapsed ? '展开' : '折叠');
+            $wrap.find('#preset-target-collapse').text(presetState.targetCollapsed ? '展开' : '折叠');
+            $wrap.find('#preset-source-list').toggleClass('preset-hidden', presetState.sourceCollapsed);
+            $wrap.find('#preset-target-list').toggleClass('preset-hidden', presetState.targetCollapsed);
+            renderPresetSourceList();
+            renderPresetTargetList();
+            $wrap.find('#preset-source-list').toggleClass('preset-hidden', presetState.sourceCollapsed);
+            $wrap.find('#preset-target-list').toggleClass('preset-hidden', presetState.targetCollapsed);
+            $wrap.toggleClass('preset-wide', true);
+        };
+
+        const setPresetSelectionFromCurrent = (side) => {
+            const current = getLoadedPresetName();
+            if (!current) return showModal({ msg: '无法获取当前预设名称。', isAlert: true });
+            if (!getPresetNames().includes(current)) return showModal({ msg: `当前预设 "${current}" 不在可用列表中。`, isAlert: true });
+            if (side === 'source') presetState.sourcePreset = current;
+            else presetState.targetPreset = current;
+            renderPresetPanel();
+        };
+
+        const buildCommandSourcePrompt = (entry) => {
+            const baseName = `指令_${presetTimestamp()}`;
+            return {
+                identifier: PunctuationButtons.generateId(),
+                name: baseName,
+                role: 'system',
+                content: entry.content || '',
+                injection_position: null,
+                injection_depth: 4,
+                injection_order: 100,
+                injection_trigger: [],
+                system_prompt: false,
+                marker: false,
+            };
+        };
+
+        const buildPresetCopyPrompt = (entry, targetData) => {
+            const copy = cloneData(entry);
+            copy.identifier = PunctuationButtons.generateId();
+            copy.name = ensureUniqueTargetName(targetData, copy.name || `条目_${presetTimestamp()}`);
+            if (!copy.hasOwnProperty('injection_order')) copy.injection_order = 100;
+            if (!Array.isArray(copy.injection_trigger)) copy.injection_trigger = [];
+            copy.system_prompt = !!copy.system_prompt;
+            copy.marker = !!copy.marker;
+            delete copy.enabled;
+            delete copy.isUninserted;
+            return copy;
+        };
+
+        const buildCommandFromPresetEntry = (entry, targetCategory) => {
+            const title = String(entry?.name || entry?.title || entry?.content?.slice(0, 10) || '预设条目').trim();
+            const text = String(entry?.content || entry?.text || '').trim();
+            return {
+                id: PunctuationButtons.generateId(),
+                category: targetCategory,
+                title: title || text.slice(0, 10) || '预设条目',
+                text,
+                isFavorite: false,
+                tags: Array.isArray(entry?.tags) ? [...entry.tags] : [],
+                timestamp: Date.now(),
+            };
+        };
+
+        const insertEntriesToCommandRepository = async (sourceEntries) => {
+            const targetCategory = normalizePresetTargetCategory();
+            const entries = sourceEntries
+                .map((entry) => buildCommandFromPresetEntry(entry, targetCategory))
+                .filter((command) => command.text);
+            if (!entries.length) return showModal({ msg: '没有可写入指令仓库的内容。', isAlert: true });
+            const commands = PunctuationButtons.loadCommands();
+            entries.forEach((entry) => {
+                const exists = commands.some((command) => command.category === entry.category && command.title === entry.title && command.text === entry.text);
+                if (!exists) commands.push(entry);
+            });
+            PunctuationButtons.saveCommands(commands);
+            presetState.targetSelection.clear();
+            renderPresetPanel();
+        };
+
+        const getTargetInsertIndex = (targetData, position, refId) => {
+            const orderBucket = ensureOrderBucket(targetData);
+            if (position === 'top') return 0;
+            if (position === 'bottom') return orderBucket.order.length;
+            if (position === 'before' && refId) {
+                const idx = orderBucket.order.findIndex((item) => item.identifier === refId);
+                return idx >= 0 ? idx : orderBucket.order.length;
+            }
+            if (position === 'after' && refId) {
+                const idx = orderBucket.order.findIndex((item) => item.identifier === refId);
+                return idx >= 0 ? idx + 1 : orderBucket.order.length;
+            }
+            return orderBucket.order.length;
+        };
+
+        const insertPromptsToTarget = async (sourceEntries, position = 'bottom', refId = null) => {
+            if (presetState.targetKind === 'commands') {
+                return insertEntriesToCommandRepository(sourceEntries);
+            }
+            const targetName = presetState.targetPreset;
+            if (!targetName) return showModal({ msg: '请先选择目标预设。', isAlert: true });
+            const targetData = getPresetDataByName(targetName);
+            if (!targetData) return showModal({ msg: '无法获取目标预设数据。', isAlert: true });
+            if (!Array.isArray(targetData.prompts)) targetData.prompts = [];
+            const orderBucket = ensureOrderBucket(targetData);
+            const newOrderEntries = [];
+
+            sourceEntries.forEach((entry) => {
+                if (!entry) return;
+                if (entry.sourceType === 'command') {
+                    const newPrompt = buildCommandSourcePrompt(entry);
+                    newPrompt.name = ensureUniqueTargetName(targetData, newPrompt.name);
+                    targetData.prompts.push(newPrompt);
+                    newOrderEntries.push({ identifier: newPrompt.identifier, enabled: true });
+                } else {
+                    const newPrompt = buildPresetCopyPrompt(entry, targetData);
+                    targetData.prompts.push(newPrompt);
+                    newOrderEntries.push({ identifier: newPrompt.identifier, enabled: true });
+                }
+            });
+
+            const insertIndex = getTargetInsertIndex(targetData, position, refId);
+            orderBucket.order.splice(insertIndex, 0, ...newOrderEntries);
+            await savePresetData(targetName, targetData);
+            presetState.targetSelection.clear();
+            renderPresetPanel();
+        };
+
+        const updateTargetPromptById = async (entryId, updatedEntry, shouldInsert = false, insertMode = 'bottom') => {
+            const targetName = presetState.targetPreset;
+            if (!targetName) return showModal({ msg: '请先选择目标预设。', isAlert: true });
+            const targetData = getPresetDataByName(targetName);
+            if (!targetData) return showModal({ msg: '无法获取目标预设数据。', isAlert: true });
+            if (!Array.isArray(targetData.prompts)) targetData.prompts = [];
+            const index = targetData.prompts.findIndex((item) => item && item.identifier === entryId);
+            if (index < 0) throw new Error('未找到目标条目');
+            const current = targetData.prompts[index];
+            const next = {
+                ...current,
+                ...updatedEntry,
+                identifier: current.identifier,
+                system_prompt: !!current.system_prompt,
+                marker: !!current.marker,
+            };
+            targetData.prompts[index] = next;
+            const orderBucket = ensureOrderBucket(targetData);
+            const existingOrderIndex = orderBucket.order.findIndex((item) => item.identifier === current.identifier);
+            if (shouldInsert && existingOrderIndex < 0) {
+                const insertIndex = getTargetInsertIndex(targetData, insertMode, null);
+                orderBucket.order.splice(insertIndex, 0, { identifier: current.identifier, enabled: true });
+            }
+            await savePresetData(targetName, targetData);
+            renderPresetPanel();
+        };
+
+        const detachTargetPromptById = async (entryId) => {
+            const targetName = presetState.targetPreset;
+            if (!targetName) return showModal({ msg: '请先选择目标预设。', isAlert: true });
+            const targetData = getPresetDataByName(targetName);
+            if (!targetData) return showModal({ msg: '无法获取目标预设数据。', isAlert: true });
+            const orderBucket = ensureOrderBucket(targetData);
+            orderBucket.order = orderBucket.order.filter((item) => item.identifier !== entryId);
+            await savePresetData(targetName, targetData);
+            presetState.targetSelection.delete(entryId);
+            renderPresetPanel();
+        };
+
+        const deleteSelectedTargetEntries = async () => {
+            const targetName = presetState.targetPreset;
+            if (!targetName) return showModal({ msg: '请先选择目标预设。', isAlert: true });
+            const targetData = getPresetDataByName(targetName);
+            if (!targetData) return showModal({ msg: '无法获取目标预设数据。', isAlert: true });
+            const ids = new Set(presetState.targetSelection);
+            if (!ids.size) return showModal({ msg: '请先勾选要删除的条目。', isAlert: true });
+            if (!window.confirm(`确定删除选中的 ${ids.size} 个目标条目吗？`)) return;
+            targetData.prompts = (targetData.prompts || []).filter((item) => item && !ids.has(item.identifier));
+            if (targetData.prompt_order) {
+                targetData.prompt_order.forEach((order) => {
+                    if (Array.isArray(order.order)) order.order = order.order.filter((item) => !ids.has(item.identifier));
+                });
+            }
+            await savePresetData(targetName, targetData);
+            presetState.targetSelection.clear();
+            renderPresetPanel();
+        };
+
+        const openEditDialog = (entryId, shouldInsert = false) => {
+            const targetData = getPresetDataByName(presetState.targetPreset);
+            if (!targetData) return showModal({ msg: '请先选择目标预设。', isAlert: true });
+            const prompt = (targetData.prompts || []).find((item) => item && item.identifier === entryId);
+            if (!prompt) return showModal({ msg: '未找到要编辑的条目。', isAlert: true });
+            const targetEntry = (presetState.targetEntries || []).find((item, index) => (item.identifier || `target-${index}`) === entryId);
+            presetState.editEntry = cloneData(prompt);
+            presetState.editIsNew = false;
+            presetState.editShouldInsert = shouldInsert || !!targetEntry?.isUninserted;
+            $wrap.find('#preset-edit-save-insert').toggleClass('preset-hidden', !presetState.editShouldInsert);
+            $wrap.find('#preset-edit-detach').toggleClass('preset-hidden', presetState.editShouldInsert);
+            $wrap.find('#preset-edit-name').val(prompt.name || '');
+            $wrap.find('#preset-edit-role').val(prompt.role || 'system');
+            $wrap.find('#preset-edit-position').val(prompt.injection_position == 1 ? 'chat' : 'relative');
+            $wrap.find('#preset-edit-depth').val(prompt.injection_depth ?? 4);
+            $wrap.find('#preset-edit-order').val(prompt.injection_order ?? 100);
+            $wrap.find('#preset-edit-triggers').val(Array.isArray(prompt.injection_trigger) ? prompt.injection_trigger.join(', ') : '');
+            $wrap.find('#preset-edit-content').val(prompt.content || '');
+            const viewportHeight = $wrap.innerHeight() || 600;
+            $wrap.addClass('preset-editor-open');
+            $wrap.find('#preset-edit-layer')
+                .css({ top: `${$wrap.scrollTop()}px`, height: `${viewportHeight}px` })
+                .addClass('open');
+        };
+
+        const openSourceDetailDialog = (entryId) => {
+            const sourceEntries = getSourceEntries();
+            const entry = sourceEntries.find((item, index) => (item.identifier || item.commandId || `source-${index}`) === entryId);
+            if (!entry) return;
+            const meta = [];
+            if (entry.sourceType === 'command') meta.push('指令仓库');
+            if (entry.role) meta.push(entry.role);
+            if (entry.isUninserted) meta.push('未插入');
+            else if (entry.sourceType !== 'command') meta.push('已插入');
+            if (entry.injection_order !== undefined) meta.push(`顺序 ${entry.injection_order}`);
+            if (entry.injection_depth !== undefined) meta.push(`深度 ${entry.injection_depth}`);
+            $wrap.find('#preset-detail-title').text(entry.name || '未命名');
+            $wrap.find('#preset-detail-meta').html(meta.map((item) => `<span class="preset-tag">${PunctuationButtons.escapeHtml(item)}</span>`).join(''));
+            $wrap.find('#preset-detail-content').text(entry.content || '');
+            const viewportHeight = $wrap.innerHeight() || 600;
+            $wrap.find('#preset-detail-layer')
+                .css({ top: `${$wrap.scrollTop()}px`, height: `${viewportHeight}px` })
+                .addClass('open');
+        };
+
+        const insertSelectedSourceEntriesBeforeTarget = async (targetId) => {
+            const ids = new Set(presetState.sourceSelection);
+            const entries = getSourceEntries().filter((entry, index) => {
+                const id = entry.identifier || entry.commandId || `source-${index}`;
+                return ids.has(id);
+            });
+            if (!entries.length) return showModal({ msg: '请先在左侧勾选要插入的源内容。', isAlert: true });
+            await insertPromptsToTarget(entries, 'before', targetId);
+        };
+
+        const loadPresetPanel = () => {
+            fillPresetSelectors();
+            renderPresetPanel();
+        };
+
         const collectCommandsByCategory = () => {
             const grouped = {};
             Object.keys(DEFAULT_CMD_CATEGORIES).forEach((category) => { grouped[category] = []; });
@@ -1228,7 +2399,7 @@ const PunctuationButtons = {
                     <div class="punct-field"><label data-left-label>要插入的符号</label><input data-add-left></div>
                     <div class="punct-field" data-right-wrap style="display:none;"><label>右侧符号</label><input data-add-right></div>
                 </div>
-                <div style="display:flex; justify-content:flex-end; margin-top:16px;"><button class="punct-action" data-save-add style="background:#000; color:#fff;">保存</button></div>
+                <div style="display:flex; justify-content:flex-end; margin-top:16px;"><button class="punct-action" data-save-add>保存</button></div>
             `);
             $wrap.find('[data-add-type]').on('change', function () {
                 const isPair = window.jQuery(this).val() === 'pair';
@@ -1252,8 +2423,8 @@ const PunctuationButtons = {
                     <div class="punct-field"><label>右侧符号 (可留空)</label><input data-edit-right value="${PunctuationButtons.escapeHtml(item.right || '')}"></div>
                 </div>
                 <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-                    <button class="punct-action" data-back-edit style="background:#fff; color:#000;">返回</button>
-                    <button class="punct-action" data-save-edit style="background:#000; color:#fff;">保存</button>
+                    <button class="punct-action" data-back-edit>返回</button>
+                    <button class="punct-action" data-save-edit>保存</button>
                 </div>
             `);
             $wrap.find('[data-back-edit]').on('click', renderSymbolEdit);
@@ -1276,7 +2447,7 @@ const PunctuationButtons = {
                     <button class="punct-action" data-edit-one ${isDefault ? 'style="opacity:.45;" title="默认按钮只能删"' : ''}>修改</button>
                 </div>`;
             }).join('') : `<div style="text-align:center; padding:20px; color:#999;">${UI_TEXT.empty.noEditableSymbols}</div>`;
-            $wrap.find('#symbol-content').html(`<div class="cmd-list-wrap">${rows}</div><div style="display:flex; justify-content:flex-end; margin-top:16px;"><button class="punct-action" style="color:#000;" data-delete-picked>${UI_TEXT.actions.deleteSelected}</button></div>`);
+            $wrap.find('#symbol-content').html(`<div class="cmd-list-wrap">${rows}</div><div style="display:flex; justify-content:flex-end; margin-top:16px;"><button class="punct-action" data-delete-picked>${UI_TEXT.actions.deleteSelected}</button></div>`);
             const $list = $wrap.find('.cmd-list-wrap');
             let draggedRow = null;
             let pointerDragId = null;
@@ -1354,10 +2525,15 @@ const PunctuationButtons = {
         const renderMainView = () => {
             $wrap.find('[data-main-panel="commands"]').toggle(state.activeMainView === 'commands');
             $wrap.find('[data-main-panel="symbols"]').toggle(state.activeMainView === 'symbols');
+            $wrap.find('[data-main-panel="presets"]').toggle(state.activeMainView === 'presets');
             $wrap.find('.monkey-main-tab').removeClass('active');
             $wrap.find(`.monkey-main-tab[data-main-view="${state.activeMainView}"]`).addClass('active');
+            $wrap.toggleClass('preset-wide', state.activeMainView === 'presets');
+            PunctuationButtons.syncHostPopupWidth($wrap, state.activeMainView === 'presets');
             if (state.activeMainView === 'commands') {
                 renderUI();
+            } else if (state.activeMainView === 'presets') {
+                loadPresetPanel();
             } else {
                 const symbolView = $wrap.find('#symbol-tabs-container .punct-tab.active').data('symbol-view');
                 symbolView === 'edit' ? renderSymbolEdit() : renderSymbolAdd();
@@ -1452,6 +2628,11 @@ const PunctuationButtons = {
         $wrap.find('#cmd-manager-layer').on('click', function (event) {
             if (event.target === this) closeCommandManager();
         });
+        $wrap.find('#monkey-help-open').on('click', () => $wrap.find('#monkey-help-layer').fadeIn(150));
+        $wrap.find('#monkey-help-close').on('click', () => $wrap.find('#monkey-help-layer').fadeOut(150));
+        $wrap.find('#monkey-help-layer').on('click', function (event) {
+            if (event.target === this) $wrap.find('#monkey-help-layer').fadeOut(150);
+        });
         $wrap.on('change', '[data-manager-category-check]', function () {
             const category = String($(this).attr('data-manager-category-check'));
             const grouped = collectCommandsByCategory();
@@ -1492,7 +2673,7 @@ const PunctuationButtons = {
         });
 
         let activeInput = null;
-        $wrap.on('focus', '#cmd-input-title, #cmd-input-text, #cmd-cat-prefix, #cmd-cat-suffix', function() {
+        $wrap.on('focus', '#cmd-input-title, #cmd-input-text, #cmd-cat-prefix, #cmd-cat-suffix, #preset-edit-content, #preset-edit-name', function() {
             activeInput = this;
         });
 
@@ -1500,7 +2681,10 @@ const PunctuationButtons = {
             e.preventDefault();
             const left = $(this).attr('data-left') || '';
             const right = $(this).attr('data-right') || '';
-            if (!activeInput) activeInput = $wrap.find('#cmd-input-text')[0];
+            const presetInput = $wrap.find('#preset-edit-content')[0];
+            if ($(this).closest('#preset-edit-quick-row').length) activeInput = presetInput;
+            if (!activeInput) activeInput = $wrap.find('#cmd-input-text')[0] || presetInput;
+            if (!activeInput) return;
 
             activeInput.focus();
             const start = activeInput.selectionStart || 0;
@@ -1532,7 +2716,7 @@ const PunctuationButtons = {
                 const manageHeader = `
                     <div style="display:flex; gap:8px; margin-bottom:12px;">
                         <input type="text" id="manage-new-tag-input" class="cmd-search" placeholder="${UI_TEXT.fields.manageNewTag}" style="height:38px;">
-                        <button class="punct-action" id="manage-add-tag-btn" style="height:38px; background:#000; color:#fff; padding:0 16px;">${UI_TEXT.actions.addTag}</button>
+                        <button class="punct-action" id="manage-add-tag-btn" style="height:38px; padding:0 16px;">${UI_TEXT.actions.addTag}</button>
                     </div>
                 `;
 
@@ -1546,7 +2730,7 @@ const PunctuationButtons = {
                             </div>
                             <div style="display:flex; gap:8px;">
                                 <button class="punct-action tag-edit-btn" data-tag="${PunctuationButtons.escapeHtml(tag)}" style="padding:6px 12px; font-size:12px;">${UI_TEXT.actions.rename}</button>
-                                <button class="punct-action tag-del-btn" data-tag="${PunctuationButtons.escapeHtml(tag)}" style="padding:6px 12px; font-size:12px; color:#000;">${UI_TEXT.actions.delete}</button>
+                                <button class="punct-action tag-del-btn" data-tag="${PunctuationButtons.escapeHtml(tag)}" style="padding:6px 12px; font-size:12px;">${UI_TEXT.actions.delete}</button>
                             </div>
                         </div>
                     `).join('');
@@ -1577,7 +2761,7 @@ const PunctuationButtons = {
 
             $wrap.find('#cmd-filter-container').html(
                 globalTags.map(tag => `<div class="cmd-tag ${state.filterTags.includes(tag) ? 'active' : ''}" data-tag="${PunctuationButtons.escapeHtml(tag)}">${PunctuationButtons.escapeHtml(tag)}</div>`).join('')
-                + (state.filterTags.length > 0 ? `<div class="cmd-tag active" style="background:#000;" id="cmd-clear-filter">✖ 清除筛选</div>` : '')
+                + (state.filterTags.length > 0 ? `<div class="cmd-tag active" id="cmd-clear-filter">✖ 清除筛选</div>` : '')
             );
 
             const editorAvailableTags = Array.from(new Set([...globalTags, ...state.editorTags])).sort();
@@ -1657,6 +2841,202 @@ const PunctuationButtons = {
             $wrap.find('#symbol-tabs-container .punct-tab').removeClass('active');
             $(this).addClass('active');
             $(this).data('symbol-view') === 'add' ? renderSymbolAdd() : renderSymbolEdit();
+        });
+
+        $wrap.on('change', '#preset-source-kind', function() {
+            presetState.sourceKind = String($(this).val() || 'preset');
+            presetState.sourceSelection.clear();
+            renderPresetPanel();
+        });
+
+        $wrap.on('change', '#preset-target-kind', function() {
+            presetState.targetKind = String($(this).val() || 'preset');
+            presetState.targetSelection.clear();
+            renderPresetPanel();
+        });
+
+        $wrap.on('change', '#preset-source-preset', function() {
+            presetState.sourcePreset = String($(this).val() || '');
+            presetState.sourceSelection.clear();
+            renderPresetPanel();
+        });
+
+        $wrap.on('change', '#preset-target-preset', function() {
+            presetState.targetPreset = String($(this).val() || '');
+            presetState.targetSelection.clear();
+            renderPresetPanel();
+        });
+
+        $wrap.on('change', '#preset-target-command-category', function() {
+            presetState.targetCategory = String($(this).val() || Object.keys(DEFAULT_CMD_CATEGORIES)[0]);
+            presetState.targetSelection.clear();
+            renderPresetPanel();
+        });
+
+        $wrap.on('click', '[data-preset-category]', function() {
+            presetState.sourceCategory = String($(this).attr('data-preset-category') || Object.keys(DEFAULT_CMD_CATEGORIES)[0]);
+            presetState.sourceSelection.clear();
+            renderPresetPanel();
+        });
+
+        $wrap.on('click', '[data-preset-target-category]', function() {
+            presetState.targetCategory = String($(this).attr('data-preset-target-category') || Object.keys(DEFAULT_CMD_CATEGORIES)[0]);
+            presetState.targetSelection.clear();
+            renderPresetPanel();
+        });
+
+        $wrap.on('change', '#preset-target-mode', function() {
+            presetState.targetMode = String($(this).val() || 'inserted');
+            presetState.targetSelection.clear();
+            renderPresetPanel();
+        });
+
+        $wrap.on('input', '#preset-source-search', function() {
+            presetState.sourceSearch = String($(this).val() || '');
+            renderPresetSourceList();
+        });
+
+        $wrap.on('input', '#preset-target-search', function() {
+            presetState.targetSearch = String($(this).val() || '');
+            renderPresetTargetList();
+        });
+
+        $wrap.on('click', '#preset-current-source', () => setPresetSelectionFromCurrent('source'));
+        $wrap.on('click', '#preset-current-target', () => setPresetSelectionFromCurrent('target'));
+
+        $wrap.on('click', '#preset-source-collapse', () => {
+            presetState.sourceCollapsed = !presetState.sourceCollapsed;
+            renderPresetPanel();
+        });
+
+        $wrap.on('click', '#preset-target-collapse', () => {
+            presetState.targetCollapsed = !presetState.targetCollapsed;
+            renderPresetPanel();
+        });
+
+        $wrap.on('change', '[data-source-check]', function() {
+            const id = String($(this).attr('data-source-check'));
+            if ($(this).is(':checked')) presetState.sourceSelection.add(id);
+            else presetState.sourceSelection.delete(id);
+            $wrap.find('#preset-source-count').text(`${getSourceEntries().length} 条 / 已选 ${presetState.sourceSelection.size}`);
+        });
+
+        $wrap.on('change', '[data-target-check]', function() {
+            const id = String($(this).attr('data-target-check'));
+            if ($(this).is(':checked')) presetState.targetSelection.add(id);
+            else presetState.targetSelection.delete(id);
+            $wrap.find('#preset-target-count').text(`${getTargetEntries().length} 条 / 已选 ${presetState.targetSelection.size}`);
+        });
+
+        $wrap.on('click', '#preset-source-all', () => {
+            getSourceEntries().forEach((entry, index) => {
+                presetState.sourceSelection.add(entry.identifier || entry.commandId || `source-${index}`);
+            });
+            renderPresetSourceList();
+        });
+
+        $wrap.on('click', '#preset-source-none', () => {
+            presetState.sourceSelection.clear();
+            renderPresetSourceList();
+        });
+
+        $wrap.on('click', '#preset-target-all', () => {
+            getTargetEntries().forEach((entry, index) => {
+                presetState.targetSelection.add(entry.identifier || `target-${index}`);
+            });
+            renderPresetTargetList();
+        });
+
+        $wrap.on('click', '[data-source-detail]', function(event) {
+            if (window.jQuery(event.target).is('input, button, select, textarea, label')) return;
+            openSourceDetailDialog(String(window.jQuery(this).attr('data-source-detail')));
+        });
+
+        $wrap.on('click', '[data-target-drop]', async function(event) {
+            if (window.jQuery(event.target).is('input, button, select, textarea, label')) return;
+            try {
+                await insertSelectedSourceEntriesBeforeTarget(String(window.jQuery(this).attr('data-target-drop')));
+            } catch (error) {
+                showModal({ msg: `插入失败：${error.message}`, isAlert: true });
+            }
+        });
+
+        $wrap.on('click', '#preset-command-empty-insert', async function() {
+            try {
+                await insertSelectedSourceEntriesBeforeTarget(null);
+            } catch (error) {
+                showModal({ msg: `插入失败：${error.message}`, isAlert: true });
+            }
+        });
+
+        $wrap.on('click', '.preset-target-edit', function() {
+            openEditDialog(String($(this).attr('data-target-edit')));
+        });
+
+        $wrap.on('click', '#preset-delete-target', deleteSelectedTargetEntries);
+
+        const closePresetEditor = () => {
+            presetState.editEntry = null;
+            $wrap.removeClass('preset-editor-open');
+            $wrap.find('#preset-edit-layer').removeClass('open');
+        };
+
+        $wrap.on('click', '#preset-edit-close, #preset-edit-cancel', closePresetEditor);
+        $wrap.on('click', '#preset-edit-layer', function(event) {
+            if (event.target === this) closePresetEditor();
+        });
+
+        const closePresetDetail = () => $wrap.find('#preset-detail-layer').removeClass('open');
+        $wrap.on('click', '#preset-detail-close', closePresetDetail);
+        $wrap.on('click', '#preset-detail-layer', function(event) {
+            if (event.target === this) closePresetDetail();
+        });
+
+        const collectPresetEditForm = () => {
+            const position = String($wrap.find('#preset-edit-position').val() || 'relative');
+            const triggers = String($wrap.find('#preset-edit-triggers').val() || '')
+                .split(',')
+                .map((item) => item.trim())
+                .filter(Boolean);
+            return {
+                name: String($wrap.find('#preset-edit-name').val() || '').trim() || `条目_${presetTimestamp()}`,
+                role: String($wrap.find('#preset-edit-role').val() || 'system'),
+                content: String($wrap.find('#preset-edit-content').val() || ''),
+                injection_position: position === 'chat' ? 1 : null,
+                injection_depth: position === 'chat' ? (parseInt($wrap.find('#preset-edit-depth').val(), 10) || 4) : 4,
+                injection_order: parseInt($wrap.find('#preset-edit-order').val(), 10) || 100,
+                injection_trigger: triggers,
+            };
+        };
+
+        $wrap.on('click', '#preset-edit-save', async () => {
+            if (!presetState.editEntry?.identifier) return;
+            try {
+                await updateTargetPromptById(presetState.editEntry.identifier, collectPresetEditForm(), false);
+                closePresetEditor();
+            } catch (error) {
+                showModal({ msg: `保存失败：${error.message}`, isAlert: true });
+            }
+        });
+
+        $wrap.on('click', '#preset-edit-save-insert', async () => {
+            if (!presetState.editEntry?.identifier) return;
+            try {
+                await updateTargetPromptById(presetState.editEntry.identifier, collectPresetEditForm(), true, 'bottom');
+                closePresetEditor();
+            } catch (error) {
+                showModal({ msg: `保存失败：${error.message}`, isAlert: true });
+            }
+        });
+
+        $wrap.on('click', '#preset-edit-detach', async () => {
+            if (!presetState.editEntry?.identifier) return;
+            try {
+                await detachTargetPromptById(presetState.editEntry.identifier);
+                closePresetEditor();
+            } catch (error) {
+                showModal({ msg: `取消插入失败：${error.message}`, isAlert: true });
+            }
         });
 
         $wrap.on('click', '#cmd-tabs-container .punct-tab', function() {
@@ -1921,8 +3301,11 @@ const PunctuationButtons = {
             });
         });
 
+        PunctuationButtons.openPopup($wrap, { okButton: '关闭' });
         renderMainView();
-        PunctuationButtons.openPopup($wrap, { okButton: '关闭', forceCustom: true });
+        requestAnimationFrame(() => PunctuationButtons.syncHostPopupWidth($wrap, state.activeMainView === 'presets'));
+        setTimeout(() => PunctuationButtons.syncHostPopupWidth($wrap, state.activeMainView === 'presets'), 0);
+        setTimeout(() => PunctuationButtons.syncHostPopupWidth($wrap, state.activeMainView === 'presets'), 120);
     },
 
     openSettings: () => {
