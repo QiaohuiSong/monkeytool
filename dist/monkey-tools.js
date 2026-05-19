@@ -622,8 +622,10 @@ var PunctuationButtons = {
 		if (!root) return;
 		const hostPopup = root.closest(".popup, .dialogue_popup, .drawer-content, .popup-content, .wide_dialogue_popup") || root.parentElement;
 		if (!hostPopup) return;
+		const isDrawerHost = hostPopup.classList.contains("drawer-content");
 		hostPopup.classList.add("monkey-tools-host-popup");
 		hostPopup.classList.toggle("monkey-tools-host-popup-wide", !!isWide);
+		hostPopup.classList.toggle("monkey-tools-host-popup-centered", !!isWide && !isDrawerHost);
 		const hostBody = hostPopup.parentElement;
 		if (hostBody) hostBody.classList.toggle("monkey-tools-host-popup-body-wide", !!isWide);
 	},
@@ -993,6 +995,13 @@ var PunctuationButtons = {
             .monkey-tools-host-popup-wide {
                 max-height:calc(100dvh - 32px) !important;
                 overflow:visible !important;
+            }
+            .monkey-tools-host-popup-centered {
+                left:50% !important;
+                right:auto !important;
+                margin-left:0 !important;
+                margin-right:0 !important;
+                transform:translateX(-50%) !important;
             }
             .monkey-tools-host-popup-wide .punct-settings { width:100% !important; max-width:none !important; }
             .punct-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap: wrap; gap: 8px; }
