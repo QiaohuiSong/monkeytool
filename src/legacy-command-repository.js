@@ -1053,7 +1053,7 @@ const PunctuationButtons = {
                 <div class="punct-tabs monkey-main-tabs">
                     <button class="punct-tab monkey-main-tab ${state.activeMainView === 'commands' ? 'active' : ''}" data-main-view="commands">${UI_TEXT.mainTabs.commands}</button>
                     <button class="punct-tab monkey-main-tab ${state.activeMainView === 'symbols' ? 'active' : ''}" data-main-view="symbols">${UI_TEXT.mainTabs.symbols}</button>
-                    <button class="punct-tab monkey-main-tab ${state.activeMainView === 'presets' ? 'active' : ''}" data-main-view="presets">预设插入</button>
+                    <button class="punct-tab monkey-main-tab ${state.activeMainView === 'presets' ? 'active' : ''}" data-main-view="presets">预设编辑</button>
                 </div>
                 <div data-main-panel="commands">
                 <div class="punct-head" style="justify-content:flex-end;">
@@ -1703,17 +1703,21 @@ const PunctuationButtons = {
             const html = entries.map((entry, index) => {
                 const id = entry.identifier || entry.commandId || `source-${index}`;
                 const checked = presetState.sourceSelection.has(id) ? 'checked' : '';
+                const isCommandSource = entry.sourceType === 'command';
                 const badgeHtml = entry.isUninserted ? '<span class="preset-tag warn">未插入</span>' : '';
-                const roleMeta = entry.sourceType === 'command'
+                const roleMeta = isCommandSource
                     ? '<span class="preset-tag">指令仓库</span><span class="preset-tag">system</span>'
-                    : `<span class="preset-tag">${PunctuationButtons.escapeHtml(entry.role || 'system')}</span><span class="preset-tag">${entry.isUninserted ? '未插入' : '已插入'}</span>`;
+                    : '';
+                const previewHtml = isCommandSource
+                    ? `<div class="preset-item-text">${PunctuationButtons.escapeHtml(entry.content || '')}</div>`
+                    : '';
                 return `
                     <article class="preset-item clickable ${entry.isUninserted ? 'uninserted' : ''}" data-source-detail="${PunctuationButtons.escapeHtml(id)}" data-id="${PunctuationButtons.escapeHtml(id)}">
                         <input type="checkbox" data-source-check="${PunctuationButtons.escapeHtml(id)}" ${checked}>
                         <div class="preset-item-main">
                             <div class="preset-item-name">${PunctuationButtons.escapeHtml(entry.name || '未命名')}</div>
-                            <div class="preset-tags">${roleMeta}${badgeHtml}</div>
-                            <div class="preset-item-text">${PunctuationButtons.escapeHtml(entry.content || '')}</div>
+                            ${roleMeta || badgeHtml ? `<div class="preset-tags">${roleMeta}${badgeHtml}</div>` : ''}
+                            ${previewHtml}
                         </div>
                     </article>
                 `;
@@ -1765,12 +1769,6 @@ const PunctuationButtons = {
                         <input type="checkbox" data-target-check="${PunctuationButtons.escapeHtml(id)}" ${checked}>
                         <div class="preset-item-main">
                             <div class="preset-item-name">${PunctuationButtons.escapeHtml(entry.name || '未命名')}</div>
-                            <div class="preset-tags">
-                                <span class="preset-tag">${PunctuationButtons.escapeHtml(entry.role || 'system')}</span>
-                                ${isUninserted ? '<span class="preset-tag warn">未插入提示词</span>' : '<span class="preset-tag">已插入</span>'}
-                                <span class="preset-tag">顺序 ${PunctuationButtons.escapeHtml(String(entry.injection_order ?? 100))}</span>
-                            </div>
-                            <div class="preset-item-text">${PunctuationButtons.escapeHtml(entry.content || '')}</div>
                         </div>
                         <div class="preset-item-actions">
                             <button class="icon-btn preset-target-edit" data-target-edit="${PunctuationButtons.escapeHtml(id)}" title="编辑">✎</button>
