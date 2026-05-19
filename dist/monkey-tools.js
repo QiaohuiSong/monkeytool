@@ -1195,6 +1195,21 @@ var PunctuationButtons = {
             .preset-detail-content { max-height:55vh; overflow:auto; white-space:pre-wrap; word-break:break-word; border:1px dashed #d0d7de; border-radius:10px; background:#fbfcfd; padding:12px; color:#24292f; font-size:13px; line-height:1.55; text-align:left; scrollbar-width:none; -ms-overflow-style:none; }
             .preset-detail-content::-webkit-scrollbar { width:0; height:0; display:none; }
             .preset-wide { width:100%; max-width:none; }
+            .punct-settings.preset-wide,
+            #preset-edit-layer .preset-dialog-body,
+            #preset-edit-content,
+            #preset-edit-layer .preset-quick-row {
+                scrollbar-width:none;
+                -ms-overflow-style:none;
+            }
+            .punct-settings.preset-wide::-webkit-scrollbar,
+            #preset-edit-layer .preset-dialog-body::-webkit-scrollbar,
+            #preset-edit-content::-webkit-scrollbar,
+            #preset-edit-layer .preset-quick-row::-webkit-scrollbar {
+                width:0;
+                height:0;
+                display:none;
+            }
             .preset-hidden { display:none !important; }
             .preset-empty { padding:32px 14px; text-align:center; color:#667085; border:1px dashed #d0d7de; border-radius:10px; background:#fff; }
             .preset-badge { border:1px dashed #d0d7de; border-radius:999px; padding:3px 8px; font-size:11px; font-weight:700; color:#475467; background:#fff; white-space:nowrap; }
@@ -1483,7 +1498,6 @@ var PunctuationButtons = {
                                             <select id="preset-target-preset"><option value="">请选择目标预设</option></select>
                                         </div>
                                         <button class="punct-action" id="preset-current-target">当前预设为目标</button>
-                                        <button class="punct-action" id="preset-load-btn" style="height:38px;">读取</button>
                                     </div>
                                 </div>
                             </div>
@@ -2845,7 +2859,6 @@ var PunctuationButtons = {
 			presetState.targetSearch = String($(this).val() || "");
 			renderPresetTargetList();
 		});
-		$wrap.on("click", "#preset-load-btn", renderPresetPanel);
 		$wrap.on("click", "#preset-current-source", () => setPresetSelectionFromCurrent("source"));
 		$wrap.on("click", "#preset-current-target", () => setPresetSelectionFromCurrent("target"));
 		$wrap.on("click", "#preset-source-collapse", () => {
