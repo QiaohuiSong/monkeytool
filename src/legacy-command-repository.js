@@ -813,8 +813,9 @@ const PunctuationButtons = {
             .punct-tabs { display:flex; gap:6px; margin-bottom:16px; background:#f0f0f0; padding:5px; border:1.5px dashed #000; border-radius:16px; flex-shrink: 0; }
             .punct-tab { flex:1; border:1.5px solid transparent; background:transparent; color:#555; border-radius:12px; padding:10px 8px; cursor:pointer; font-weight:bold; transition:all 0.2s; text-align:center; font-size:14px; font-family:inherit; text-shadow:none; }
             .punct-tab.active { background:#fff; color:#000; border-color:#000; box-shadow:1px 2px 5px #a7a7a7; }
-            .monkey-main-tabs { align-items:center; }
-            .monkey-help-btn { flex:0 0 34px; width:34px; height:34px; min-width:34px; padding:0; border-radius:999px; }
+            .monkey-main-nav { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:start; margin-bottom:16px; }
+            .monkey-main-tabs { align-items:center; margin-bottom:0; }
+            .monkey-help-btn { width:40px; height:40px; min-width:40px; padding:0; border-radius:999px; font-size:16px; }
             
             .punct-action { border:1.5px solid #000 !important; background:#fff; color:#000; border-radius:14px !important; padding:8px 14px; cursor:pointer; font-weight:700; transition:all 0.2s; display:inline-flex; align-items:center; justify-content:center; gap:4px; box-shadow:1px 2px 5px #a7a7a7; font-family:inherit; text-shadow:none; }
             .punct-action:hover { background:#f0f0f0; transform:translateY(-1px); box-shadow:3px 3px 3px #80808075; }
@@ -894,7 +895,8 @@ const PunctuationButtons = {
             .cmd-manager-row-title { font-size:14px; font-weight:800; color:#000; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
             .cmd-manager-row-body { font-size:12px; color:#333; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-all; }
             .cmd-manager-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; padding-top:4px; }
-            .monkey-help-box { position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:#fff; border:2px solid #000; border-radius:20px; padding:18px; box-shadow:3px 3px 3px #80808075; width:92%; max-width:680px; max-height:78vh; overflow:hidden; display:flex; flex-direction:column; gap:12px; outline:1.5px solid #000; outline-offset:-7px; text-align:left; }
+            #monkey-help-layer { position:fixed; inset:0; width:100vw; height:100dvh; border-radius:0; z-index:2147483001; }
+            .monkey-help-box { position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:#fff; border:2px solid #000; border-radius:20px; padding:18px; box-shadow:3px 3px 3px #80808075; width:min(680px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:hidden; display:flex; flex-direction:column; gap:12px; outline:1.5px solid #000; outline-offset:-7px; text-align:left; }
             .monkey-help-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 2px; }
             .monkey-help-title { font-size:18px; font-weight:800; color:#000; }
             .monkey-help-content { overflow:auto; padding-right:6px; display:flex; flex-direction:column; gap:12px; scrollbar-width:none; }
@@ -996,6 +998,8 @@ const PunctuationButtons = {
             }
             @media (max-width: 620px) {
                 .punct-settings { padding:10px; min-width:0; }
+                .monkey-main-nav { grid-template-columns:1fr auto; gap:6px; align-items:center; }
+                .monkey-help-btn { width:36px; height:36px; min-width:36px; font-size:14px; }
                 .preset-wide { width:100%; max-width:100%; }
                 .preset-shell { gap:10px; }
                 .preset-step, .preset-column { border-radius:10px; }
@@ -1141,11 +1145,13 @@ const PunctuationButtons = {
         const $wrap = $(`
             <div class="punct-settings">
                 ${PunctuationButtons.baseCss()}
-                <div class="punct-tabs monkey-main-tabs">
-                    <button class="punct-tab monkey-main-tab ${state.activeMainView === 'commands' ? 'active' : ''}" data-main-view="commands">${UI_TEXT.mainTabs.commands}</button>
-                    <button class="punct-tab monkey-main-tab ${state.activeMainView === 'symbols' ? 'active' : ''}" data-main-view="symbols">${UI_TEXT.mainTabs.symbols}</button>
-                    <button class="punct-tab monkey-main-tab ${state.activeMainView === 'presets' ? 'active' : ''}" data-main-view="presets">预设编辑</button>
-                    <button class="punct-tab monkey-help-btn" id="monkey-help-open" type="button" title="使用说明">?</button>
+                <div class="monkey-main-nav">
+                    <div class="punct-tabs monkey-main-tabs">
+                        <button class="punct-tab monkey-main-tab ${state.activeMainView === 'commands' ? 'active' : ''}" data-main-view="commands">${UI_TEXT.mainTabs.commands}</button>
+                        <button class="punct-tab monkey-main-tab ${state.activeMainView === 'symbols' ? 'active' : ''}" data-main-view="symbols">${UI_TEXT.mainTabs.symbols}</button>
+                        <button class="punct-tab monkey-main-tab ${state.activeMainView === 'presets' ? 'active' : ''}" data-main-view="presets">预设编辑</button>
+                    </div>
+                    <button class="punct-action monkey-help-btn" id="monkey-help-open" type="button" title="使用说明"><i class="fa-solid fa-lightbulb"></i></button>
                 </div>
                 <div data-main-panel="commands">
                 <div class="punct-head" style="justify-content:flex-end;">
