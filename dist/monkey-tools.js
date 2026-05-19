@@ -981,7 +981,7 @@ var PunctuationButtons = {
             .preset-column-tools { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:6px; }
             .preset-column-tools.target-tools { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto; }
             .preset-column-tools select, .preset-column-tools input, .preset-column-tools button { width:100%; min-width:0; height:34px; padding:6px 8px; font-size:12px; }
-            .preset-list { min-height:360px; max-height:54vh; overflow:auto; padding:10px; display:flex; flex-direction:column; gap:8px; background:#fbfcfe; }
+            .preset-list { min-height:360px; max-height:54vh; overflow:auto; padding:10px 10px 26px; display:flex; flex-direction:column; gap:8px; background:#fbfcfe; }
             .preset-slot { border:1px dashed #2da44e; border-radius:8px; background:#f0fff4; color:#1a7f37; padding:8px; text-align:center; font-size:12px; font-weight:800; cursor:pointer; }
             .preset-item { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:8px; align-items:start; border:1px solid #d8dee4; border-radius:10px; background:#fff; padding:9px; }
             .preset-item.clickable { cursor:pointer; }
@@ -1019,6 +1019,8 @@ var PunctuationButtons = {
             .preset-link-action:hover { color:#24292f; text-decoration:underline; background:transparent; }
             .preset-link-action.caution { color:#cf222e; }
             .preset-link-action.preset-hidden { display:none !important; }
+            .preset-link-action .menu_button, .preset-link-action .prompt-manager-detach-action { color:inherit; }
+            .preset-target-edit { color:#000; }
             .preset-dialog-mask { position:absolute; left:0; right:0; top:0; height:100%; display:none; place-items:center; padding:18px; background:rgba(15, 23, 42, .24); z-index:10005; border-radius:20px; }
             .preset-dialog-mask.open { display:grid; }
             .preset-dialog { width:min(620px, calc(100% - 24px)); max-height:calc(100% - 24px); overflow:auto; border-radius:14px; background:#fff; box-shadow:0 24px 70px rgba(15, 23, 42, .32); text-align:left; }
@@ -1371,7 +1373,7 @@ var PunctuationButtons = {
                                 </div>
                                 <div class="preset-form-actions">
                                     <button class="preset-link-action preset-hidden" id="preset-edit-detach" type="button" title="取消插入"><i class="prompt-manager-detach-action caution fa-solid fa-chain-broken fa-xs"></i></button>
-                                    <button class="preset-link-action preset-hidden" id="preset-edit-save-insert" type="button">保存并插入</button>
+                                    <button class="preset-link-action caution preset-hidden" id="preset-edit-save-insert" type="button" title="保存并插入"><i class="menu_button fa-chain fa-solid fa-fw interactable"></i></button>
                                     <button class="punct-action" id="preset-edit-cancel">取消</button>
                                     <button class="punct-action" id="preset-edit-save">保存</button>
                                 </div>
