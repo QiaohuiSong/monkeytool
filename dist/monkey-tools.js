@@ -1012,14 +1012,15 @@ var PunctuationButtons = {
             .preset-quick-row { display:flex; gap:6px; flex-wrap:wrap; padding:8px; border:1px solid #d0d7de; border-radius:8px; background:#f8fafc; }
             .preset-quick-row button { border-radius:999px; min-height:28px; padding:4px 8px; font-size:12px; box-shadow:none; }
             .preset-form-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
-            .preset-dialog-mask { position:absolute; left:0; right:0; top:0; height:100%; display:none; place-items:center; padding:18px; background:rgba(15, 23, 42, .42); z-index:10005; border-radius:20px; }
+            .preset-dialog-mask { position:absolute; left:0; right:0; top:0; height:100%; display:none; place-items:center; padding:18px; background:rgba(15, 23, 42, .24); z-index:10005; border-radius:20px; }
             .preset-dialog-mask.open { display:grid; }
             .preset-dialog { width:min(620px, calc(100% - 24px)); max-height:calc(100% - 24px); overflow:auto; border-radius:14px; background:#fff; box-shadow:0 24px 70px rgba(15, 23, 42, .32); text-align:left; }
+            #preset-edit-layer .preset-dialog { width:min(920px, calc(100% - 24px)); }
             .preset-dialog-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid #d0d7de; }
             .preset-dialog-head h3 { margin:0; font-size:17px; }
             .preset-dialog-body { padding:14px 16px; display:flex; flex-direction:column; gap:10px; text-align:left; }
             .preset-detail-content { max-height:55vh; overflow:auto; white-space:pre-wrap; word-break:break-word; border:1px dashed #d0d7de; border-radius:10px; background:#fbfcfd; padding:12px; color:#24292f; font-size:13px; line-height:1.55; text-align:left; }
-            .preset-wide { max-width:min(1040px, 96vw); }
+            .preset-wide { width:min(1180px, 96vw); max-width:min(1180px, 96vw); }
             .preset-hidden { display:none !important; }
             .preset-empty { padding:32px 14px; text-align:center; color:#667085; border:1px dashed #d0d7de; border-radius:10px; background:#fff; }
             .preset-badge { border:1px dashed #d0d7de; border-radius:999px; padding:3px 8px; font-size:11px; font-weight:700; color:#475467; background:#fff; white-space:nowrap; }
@@ -1199,7 +1200,7 @@ var PunctuationButtons = {
                                 <div class="preset-step-body">
                                     <div class="preset-setup-row">
                                         <div class="preset-field">
-                                            <label>左侧来源</label>
+                                            <label>源</label>
                                             <select id="preset-source-kind">
                                                 <option value="preset">源预设</option>
                                                 <option value="commands">指令仓库</option>
@@ -1755,7 +1756,6 @@ var PunctuationButtons = {
                         </div>
                         <div class="preset-item-actions">
                             <button class="icon-btn preset-target-edit" data-target-edit="${PunctuationButtons.escapeHtml(id)}" title="编辑">✎</button>
-                            <button class="icon-btn preset-target-insert" data-target-insert="${PunctuationButtons.escapeHtml(id)}" title="插入到指定位置">⌖</button>
                         </div>
                     </article>
                 `;
@@ -1939,34 +1939,6 @@ var PunctuationButtons = {
 				const insertIndex = getTargetInsertIndex(targetData, insertMode, null);
 				orderBucket.order.splice(insertIndex, 0, {
 					identifier: current.identifier,
-					enabled: true
-				});
-			}
-			await savePresetData(targetName, targetData);
-			renderPresetPanel();
-		};
-		const insertExistingTargetEntry = async (entryId, position = "bottom", refId = null) => {
-			const targetName = presetState.targetPreset;
-			if (!targetName) return showModal({
-				msg: "请先选择目标预设。",
-				isAlert: true
-			});
-			const targetData = getPresetDataByName(targetName);
-			if (!targetData) return showModal({
-				msg: "无法获取目标预设数据。",
-				isAlert: true
-			});
-			if (!(targetData.prompts || []).find((item) => item && item.identifier === entryId)) return showModal({
-				msg: "未找到目标条目。",
-				isAlert: true
-			});
-			const orderBucket = ensureOrderBucket(targetData);
-			const existingIndex = orderBucket.order.findIndex((item) => item.identifier === entryId);
-			if (existingIndex >= 0) orderBucket.order[existingIndex].enabled = true;
-			else {
-				const insertIndex = getTargetInsertIndex(targetData, position, refId);
-				orderBucket.order.splice(insertIndex, 0, {
-					identifier: entryId,
 					enabled: true
 				});
 			}
@@ -2651,18 +2623,6 @@ var PunctuationButtons = {
 		});
 		$wrap.on("click", ".preset-target-edit", function() {
 			openEditDialog(String($(this).attr("data-target-edit")));
-		});
-		$wrap.on("click", ".preset-target-insert", async function() {
-			try {
-				const id = String($(this).attr("data-target-insert"));
-				const refId = [...presetState.targetSelection].find((selected) => selected !== id) || null;
-				await insertExistingTargetEntry(id, refId ? "after" : "bottom", refId);
-			} catch (error) {
-				showModal({
-					msg: `插入失败：${error.message}`,
-					isAlert: true
-				});
-			}
 		});
 		$wrap.on("click", "#preset-delete-target", deleteSelectedTargetEntries);
 		const closePresetEditor = () => {
