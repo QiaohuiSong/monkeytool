@@ -901,7 +901,11 @@ const PunctuationButtons = {
             .monkey-help-title { font-size:18px; font-weight:800; color:#000; }
             .monkey-help-content { overflow:auto; padding-right:6px; display:flex; flex-direction:column; gap:12px; scrollbar-width:none; }
             .monkey-help-section { border:1.5px dashed #000; border-radius:16px; padding:10px; background:#fff; }
-            .monkey-help-section h4 { margin:0 0 6px; font-size:14px; font-weight:900; }
+            .monkey-help-section summary { cursor:pointer; font-size:14px; font-weight:900; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+            .monkey-help-section summary::-webkit-details-marker { display:none; }
+            .monkey-help-section summary::after { content:'+'; font-size:16px; line-height:1; }
+            .monkey-help-section[open] summary { margin-bottom:8px; }
+            .monkey-help-section[open] summary::after { content:'-'; }
             .monkey-help-section ul { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px; }
             .monkey-help-section li { font-size:12px; line-height:1.5; color:#24292f; }
 
@@ -1071,45 +1075,34 @@ const PunctuationButtons = {
                     <button class="tag-manage-btn back-mode" id="monkey-help-close" title="关闭">×</button>
                 </div>
                 <div class="monkey-help-content">
-                    <section class="monkey-help-section">
-                        <h4>指令仓库</h4>
+                    <details class="monkey-help-section" open>
+                        <summary>指令仓库</summary>
                         <ul>
                             <li>按分类保存常用文本，点击条目可快速插入到当前输入框。</li>
                             <li>新建或编辑指令时，可以给指令添加标签，便于筛选和管理。</li>
                             <li>分类格式可为当前分类设置统一前缀和后缀，复制时会自动拼接。</li>
+                            <li>管理模式支持批量选择、批量删除和批量导出。</li>
                         </ul>
-                    </section>
-                    <section class="monkey-help-section">
-                        <h4>符号编辑</h4>
+                    </details>
+                    <details class="monkey-help-section">
+                        <summary>符号编辑</summary>
                         <ul>
                             <li>可以新增单侧符号或成对符号，用于快速包裹文本。</li>
                             <li>开启行内符号后，输入框附近会显示常用符号快捷按钮。</li>
-                            <li>符号编辑页可调整显示状态和顺序。</li>
+                            <li>符号编辑页可调整显示状态和顺序，也可以删除自定义符号。</li>
+                            <li>符号按钮会同时参与快捷插入区域，便于写预设和指令。</li>
                         </ul>
-                    </section>
-                    <section class="monkey-help-section">
-                        <h4>预设编辑</h4>
+                    </details>
+                    <details class="monkey-help-section">
+                        <summary>预设编辑</summary>
                         <ul>
                             <li>左侧选择源内容，右侧选择目标预设或目标指令仓库。</li>
                             <li>目标为预设时，勾选左侧条目后点击右侧目标条目，可插入到该条目上方。</li>
                             <li>目标为指令仓库时，勾选左侧条目后点击空分类里的加号，可导入当前分类。</li>
                             <li>编辑目标条目时，链条按钮用于保存并插入未插入条目，断链按钮只取消插入。</li>
+                            <li>目标条目支持批量删除；未插入条目和已插入条目会按状态显示不同动作。</li>
                         </ul>
-                    </section>
-                    <section class="monkey-help-section">
-                        <h4>导入导出</h4>
-                        <ul>
-                            <li>导出可备份指令仓库数据，导入会合并可识别的指令和符号数据。</li>
-                            <li>批量管理可按分类选择并导出或删除指令。</li>
-                        </ul>
-                    </section>
-                    <section class="monkey-help-section">
-                        <h4>移动端</h4>
-                        <ul>
-                            <li>预设编辑在窄屏下会自动改为上下布局。</li>
-                            <li>目标条目编辑弹窗内滚动，底层页面不会跟随滚动。</li>
-                        </ul>
-                    </section>
+                    </details>
                 </div>
             </div>
         </div>
@@ -1151,7 +1144,7 @@ const PunctuationButtons = {
                         <button class="punct-tab monkey-main-tab ${state.activeMainView === 'symbols' ? 'active' : ''}" data-main-view="symbols">${UI_TEXT.mainTabs.symbols}</button>
                         <button class="punct-tab monkey-main-tab ${state.activeMainView === 'presets' ? 'active' : ''}" data-main-view="presets">预设编辑</button>
                     </div>
-                    <button class="punct-action monkey-help-btn" id="monkey-help-open" type="button" title="使用说明"><i class="fa-solid fa-lightbulb"></i></button>
+                    <button class="punct-action monkey-help-btn" id="monkey-help-open" type="button" title="使用说明">💡</button>
                 </div>
                 <div data-main-panel="commands">
                 <div class="punct-head" style="justify-content:flex-end;">
