@@ -947,6 +947,8 @@ const PunctuationButtons = {
             .preset-item-actions { display:flex; flex-direction:column; gap:5px; }
             .preset-item-actions .icon-btn { min-width:30px; min-height:28px; padding:0 8px; border-radius:8px; white-space:nowrap; }
             .preset-list-hint { border:1px dashed #d0d7de; border-radius:10px; background:#fff; color:#667085; padding:9px 10px; font-size:12px; line-height:1.45; font-weight:700; }
+            .preset-empty-insert { width:100%; min-height:42px; border:1px dashed #2da44e; border-radius:10px; background:#f0fff4; color:#1a7f37; font-size:22px; line-height:1; font-weight:900; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+            .preset-empty-insert:hover { background:#dcffe4; border-color:#1a7f37; }
             .preset-editor { display:grid; grid-template-columns:minmax(200px,220px) minmax(0,1fr); gap:12px; }
             .preset-panel { border:1px solid #d0d7de; border-radius:12px; background:#fff; overflow:hidden; }
             .preset-panel-head { padding:10px 12px; border-bottom:1px solid #d0d7de; background:#f8fafc; font-size:14px; font-weight:800; }
@@ -1008,9 +1010,6 @@ const PunctuationButtons = {
                 #preset-edit-layer .punct-field { gap:3px; margin-bottom:0; }
                 #preset-edit-layer .punct-field label { font-size:11px; }
                 #preset-edit-layer .punct-field input, #preset-edit-layer .punct-field select { height:30px; padding:5px 8px; border-radius:10px; font-size:12px; }
-                #preset-edit-layer .preset-edit-number-field { display:grid; grid-template-columns:auto minmax(56px,72px); align-items:center; gap:6px; }
-                #preset-edit-layer .preset-edit-number-field label { white-space:nowrap; }
-                #preset-edit-layer .preset-edit-number-field input { text-align:center; }
                 #preset-edit-layer .preset-quick-row { max-height:58px; overflow:auto; padding:5px; gap:4px; }
                 #preset-edit-layer .preset-quick-row button, #preset-edit-layer .cmd-quick-btn { min-height:24px; padding:3px 7px; font-size:11px; }
                 #preset-edit-layer .preset-content-field { flex:1 1 auto; min-height:180px; display:flex; flex-direction:column; }
@@ -1291,13 +1290,13 @@ const PunctuationButtons = {
                                             <option value="chat">聊天中</option>
                                         </select>
                                     </div>
-                                    <div class="punct-field preset-edit-number-field">
+                                    <div class="punct-field">
                                         <label>注入深度</label>
                                         <input type="number" id="preset-edit-depth" min="0" max="100">
                                     </div>
                                 </div>
                                 <div class="preset-form-grid">
-                                    <div class="punct-field preset-edit-number-field">
+                                    <div class="punct-field">
                                         <label>注入顺序</label>
                                         <input type="number" id="preset-edit-order">
                                     </div>
@@ -1754,7 +1753,7 @@ const PunctuationButtons = {
             $wrap.find('#preset-target-count').text(`${entries.length} 条`);
             if (presetState.targetKind === 'commands') {
                 if (!entries.length) {
-                    $wrap.find('#preset-target-list').html(`<div class="preset-empty">当前目标分类「${PunctuationButtons.escapeHtml(presetState.targetCategory)}」还没有指令</div>`);
+                    $wrap.find('#preset-target-list').html(`<button class="preset-empty-insert" id="preset-command-empty-insert" type="button" title="插入已选内容">＋</button>`);
                     return;
                 }
                 const html = entries.map((entry, index) => {
@@ -2681,6 +2680,14 @@ const PunctuationButtons = {
             if (window.jQuery(event.target).is('input, button, select, textarea, label')) return;
             try {
                 await insertSelectedSourceEntriesBeforeTarget(String(window.jQuery(this).attr('data-target-drop')));
+            } catch (error) {
+                showModal({ msg: `插入失败：${error.message}`, isAlert: true });
+            }
+        });
+
+        $wrap.on('click', '#preset-command-empty-insert', async function() {
+            try {
+                await insertSelectedSourceEntriesBeforeTarget(null);
             } catch (error) {
                 showModal({ msg: `插入失败：${error.message}`, isAlert: true });
             }
