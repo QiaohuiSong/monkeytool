@@ -946,7 +946,15 @@ const PunctuationButtons = {
             .punct-settings, .punct-settings *, .punct-settings *::before, .punct-settings *::after { box-sizing: border-box; }
             .punct-settings { position:relative; overflow-x:hidden; overflow-y:auto; color:#000; padding:16px; width:100%; min-width:280px; max-width:620px; max-height:85vh; font-family:var(--monkey-tools-font); -webkit-overflow-scrolling: touch; background:#fff; text-shadow:none; font-weight:600; border-radius:20px; }
             .monkey-tools-host-popup-wide, .monkey-tools-host-popup-body-wide { width:min(1180px, 96vw) !important; max-width:96vw !important; }
-            .monkey-tools-host-popup-wide { max-height:calc(100dvh - 32px) !important; overflow:visible !important; }
+            .monkey-tools-host-popup-wide {
+                left:50% !important;
+                right:auto !important;
+                margin-left:0 !important;
+                margin-right:0 !important;
+                max-height:calc(100dvh - 32px) !important;
+                overflow:visible !important;
+                transform:translateX(-50%) !important;
+            }
             .monkey-tools-host-popup-wide .punct-settings { width:100% !important; max-width:none !important; }
             .punct-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap: wrap; gap: 8px; }
             .punct-title { font-size:18px; font-weight:800; letter-spacing:0; background:#fff; border:1.5px solid #000; border-left:2px solid #000; border-radius:14px; outline:none; padding:10px 18px; }
