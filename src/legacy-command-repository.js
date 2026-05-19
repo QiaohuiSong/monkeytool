@@ -805,7 +805,7 @@ const PunctuationButtons = {
         <style>
             @font-face { font-family:"fugu"; src:url("https://files.catbox.moe/5bdcr7.ttf") format("truetype"); font-display:swap; font-weight:normal; font-style:normal; }
             :root { --monkey-tools-font:"fugu", "YouYuan", "Comic Sans MS", var(--mainFontFamily), "Microsoft YaHei", sans-serif; }
-            .punct-settings *, .punct-settings *::before, .punct-settings *::after { box-sizing: border-box; }
+            .punct-settings, .punct-settings *, .punct-settings *::before, .punct-settings *::after { box-sizing: border-box; }
             .punct-settings { position:relative; overflow-x:hidden; overflow-y:auto; max-height:85vh; color:#000; padding:16px; width:100%; min-width:280px; max-width:620px; font-family:var(--monkey-tools-font); -webkit-overflow-scrolling: touch; background:#fff; text-shadow:none; font-weight:600; border-radius:20px; }
             .punct-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap: wrap; gap: 8px; }
             .punct-title { font-size:18px; font-weight:800; letter-spacing:0; background:#fff; border:1.5px solid #000; border-left:2px solid #000; border-radius:14px; outline:none; padding:10px 18px; }
@@ -977,6 +977,7 @@ const PunctuationButtons = {
             }
             @media (max-width: 620px) {
                 .punct-settings { padding:10px; min-width:0; }
+                .preset-wide { width:100%; max-width:100%; }
                 .preset-shell { gap:10px; }
                 .preset-step, .preset-column { border-radius:10px; }
                 .preset-step-head { align-items:flex-start; flex-direction:column; }
@@ -994,7 +995,7 @@ const PunctuationButtons = {
                 .preset-item-actions { flex-direction:row; justify-content:flex-end; }
                 .preset-item-actions .icon-btn { width:auto; min-width:36px; }
                 .preset-category-strip { max-height:150px; overflow:auto; }
-                .preset-dialog-mask { padding:6px; border-radius:10px; }
+                .preset-dialog-mask { padding:0; border-radius:10px; }
                 #preset-edit-layer .preset-dialog { width:100%; max-height:calc(100% - 12px); border-radius:10px; }
                 #preset-edit-layer .preset-dialog-body { padding:10px; gap:8px; }
                 #preset-edit-content { min-height:42vh; }
