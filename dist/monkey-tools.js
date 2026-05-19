@@ -867,6 +867,8 @@ var PunctuationButtons = {
             .punct-tabs { display:flex; gap:6px; margin-bottom:16px; background:#f0f0f0; padding:5px; border:1.5px dashed #000; border-radius:16px; flex-shrink: 0; }
             .punct-tab { flex:1; border:1.5px solid transparent; background:transparent; color:#555; border-radius:12px; padding:10px 8px; cursor:pointer; font-weight:bold; transition:all 0.2s; text-align:center; font-size:14px; font-family:inherit; text-shadow:none; }
             .punct-tab.active { background:#fff; color:#000; border-color:#000; box-shadow:1px 2px 5px #a7a7a7; }
+            .monkey-main-tabs { align-items:center; }
+            .monkey-help-btn { flex:0 0 34px; width:34px; height:34px; min-width:34px; padding:0; border-radius:999px; }
             
             .punct-action { border:1.5px solid #000 !important; background:#fff; color:#000; border-radius:14px !important; padding:8px 14px; cursor:pointer; font-weight:700; transition:all 0.2s; display:inline-flex; align-items:center; justify-content:center; gap:4px; box-shadow:1px 2px 5px #a7a7a7; font-family:inherit; text-shadow:none; }
             .punct-action:hover { background:#f0f0f0; transform:translateY(-1px); box-shadow:3px 3px 3px #80808075; }
@@ -946,6 +948,14 @@ var PunctuationButtons = {
             .cmd-manager-row-title { font-size:14px; font-weight:800; color:#000; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
             .cmd-manager-row-body { font-size:12px; color:#333; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-all; }
             .cmd-manager-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; padding-top:4px; }
+            .monkey-help-box { position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); background:#fff; border:2px solid #000; border-radius:20px; padding:18px; box-shadow:3px 3px 3px #80808075; width:92%; max-width:680px; max-height:78vh; overflow:hidden; display:flex; flex-direction:column; gap:12px; outline:1.5px solid #000; outline-offset:-7px; text-align:left; }
+            .monkey-help-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 2px; }
+            .monkey-help-title { font-size:18px; font-weight:800; color:#000; }
+            .monkey-help-content { overflow:auto; padding-right:6px; display:flex; flex-direction:column; gap:12px; scrollbar-width:none; }
+            .monkey-help-section { border:1.5px dashed #000; border-radius:16px; padding:10px; background:#fff; }
+            .monkey-help-section h4 { margin:0 0 6px; font-size:14px; font-weight:900; }
+            .monkey-help-section ul { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px; }
+            .monkey-help-section li { font-size:12px; line-height:1.5; color:#24292f; }
 
             .cmd-quick-inserts { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
             .cmd-quick-btn { font-size:12px; font-weight:700; padding:4px 8px; border-radius:999px; background:#fff; border:1.5px dashed #000; color:#000; cursor:pointer; user-select:none; transition:all 0.2s; text-shadow:none; }
@@ -1103,6 +1113,55 @@ var PunctuationButtons = {
                 </div>
             </div>
         </div>
+        <div class="cmd-modal-overlay" id="monkey-help-layer">
+            <div class="monkey-help-box">
+                <div class="monkey-help-head">
+                    <div class="monkey-help-title">使用说明</div>
+                    <button class="tag-manage-btn back-mode" id="monkey-help-close" title="关闭">×</button>
+                </div>
+                <div class="monkey-help-content">
+                    <section class="monkey-help-section">
+                        <h4>指令仓库</h4>
+                        <ul>
+                            <li>按分类保存常用文本，点击条目可快速插入到当前输入框。</li>
+                            <li>新建或编辑指令时，可以给指令添加标签，便于筛选和管理。</li>
+                            <li>分类格式可为当前分类设置统一前缀和后缀，复制时会自动拼接。</li>
+                        </ul>
+                    </section>
+                    <section class="monkey-help-section">
+                        <h4>符号编辑</h4>
+                        <ul>
+                            <li>可以新增单侧符号或成对符号，用于快速包裹文本。</li>
+                            <li>开启行内符号后，输入框附近会显示常用符号快捷按钮。</li>
+                            <li>符号编辑页可调整显示状态和顺序。</li>
+                        </ul>
+                    </section>
+                    <section class="monkey-help-section">
+                        <h4>预设编辑</h4>
+                        <ul>
+                            <li>左侧选择源内容，右侧选择目标预设或目标指令仓库。</li>
+                            <li>目标为预设时，勾选左侧条目后点击右侧目标条目，可插入到该条目上方。</li>
+                            <li>目标为指令仓库时，勾选左侧条目后点击空分类里的加号，可导入当前分类。</li>
+                            <li>编辑目标条目时，链条按钮用于保存并插入未插入条目，断链按钮只取消插入。</li>
+                        </ul>
+                    </section>
+                    <section class="monkey-help-section">
+                        <h4>导入导出</h4>
+                        <ul>
+                            <li>导出可备份指令仓库数据，导入会合并可识别的指令和符号数据。</li>
+                            <li>批量管理可按分类选择并导出或删除指令。</li>
+                        </ul>
+                    </section>
+                    <section class="monkey-help-section">
+                        <h4>移动端</h4>
+                        <ul>
+                            <li>预设编辑在窄屏下会自动改为上下布局。</li>
+                            <li>目标条目编辑弹窗内滚动，底层页面不会跟随滚动。</li>
+                        </ul>
+                    </section>
+                </div>
+            </div>
+        </div>
     `,
 	openCommandPanel: (initialView = "commands") => {
 		if (!window.jQuery) {
@@ -1139,6 +1198,7 @@ var PunctuationButtons = {
                     <button class="punct-tab monkey-main-tab ${state.activeMainView === "commands" ? "active" : ""}" data-main-view="commands">${UI_TEXT.mainTabs.commands}</button>
                     <button class="punct-tab monkey-main-tab ${state.activeMainView === "symbols" ? "active" : ""}" data-main-view="symbols">${UI_TEXT.mainTabs.symbols}</button>
                     <button class="punct-tab monkey-main-tab ${state.activeMainView === "presets" ? "active" : ""}" data-main-view="presets">预设编辑</button>
+                    <button class="punct-tab monkey-help-btn" id="monkey-help-open" type="button" title="使用说明">?</button>
                 </div>
                 <div data-main-panel="commands">
                 <div class="punct-head" style="justify-content:flex-end;">
@@ -2405,6 +2465,11 @@ var PunctuationButtons = {
 		$wrap.find("#cmd-manager-close").on("click", closeCommandManager);
 		$wrap.find("#cmd-manager-layer").on("click", function(event) {
 			if (event.target === this) closeCommandManager();
+		});
+		$wrap.find("#monkey-help-open").on("click", () => $wrap.find("#monkey-help-layer").fadeIn(150));
+		$wrap.find("#monkey-help-close").on("click", () => $wrap.find("#monkey-help-layer").fadeOut(150));
+		$wrap.find("#monkey-help-layer").on("click", function(event) {
+			if (event.target === this) $wrap.find("#monkey-help-layer").fadeOut(150);
 		});
 		$wrap.on("change", "[data-manager-category-check]", function() {
 			const category = String($(this).attr("data-manager-category-check"));
