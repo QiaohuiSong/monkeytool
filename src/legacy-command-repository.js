@@ -955,6 +955,7 @@ const PunctuationButtons = {
             .preset-template strong { display:block; margin-bottom:4px; font-size:13px; }
             .preset-template span { color:#667085; font-size:12px; line-height:1.45; }
             .preset-form-grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:9px; }
+            .preset-content-field { min-height:0; }
             .preset-quick-row { display:flex; gap:6px; flex-wrap:wrap; padding:8px; border:1px solid #d0d7de; border-radius:8px; background:#f8fafc; }
             .preset-quick-row button { border-radius:999px; min-height:28px; padding:4px 8px; font-size:12px; box-shadow:none; }
             .preset-form-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
@@ -996,9 +997,23 @@ const PunctuationButtons = {
                 .preset-item-actions .icon-btn { width:auto; min-width:36px; }
                 .preset-category-strip { max-height:150px; overflow:auto; }
                 .preset-dialog-mask { padding:0; border-radius:10px; }
-                #preset-edit-layer .preset-dialog { width:100%; max-height:calc(100% - 12px); border-radius:10px; }
-                #preset-edit-layer .preset-dialog-body { padding:10px; gap:8px; }
-                #preset-edit-content { min-height:42vh; }
+                .punct-settings.preset-editor-open { overflow:hidden; }
+                #preset-edit-layer .preset-dialog { width:100%; height:100%; max-height:100%; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; }
+                #preset-edit-layer .preset-dialog-head { flex:0 0 auto; padding:8px 10px; }
+                #preset-edit-layer .preset-dialog-head h3 { font-size:15px; }
+                #preset-edit-layer .preset-dialog-body { flex:1 1 auto; min-height:0; overflow:auto; padding:8px; gap:6px; }
+                #preset-edit-layer .preset-form-grid { grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; }
+                #preset-edit-layer .preset-form-grid:first-child .punct-field:first-child { grid-column:1 / -1; }
+                #preset-edit-layer .preset-form-grid .punct-field[style] { grid-column:1 / -1 !important; }
+                #preset-edit-layer .punct-field { gap:3px; margin-bottom:0; }
+                #preset-edit-layer .punct-field label { font-size:11px; }
+                #preset-edit-layer .punct-field input, #preset-edit-layer .punct-field select { height:30px; padding:5px 8px; border-radius:10px; font-size:12px; }
+                #preset-edit-layer .preset-quick-row { max-height:58px; overflow:auto; padding:5px; gap:4px; }
+                #preset-edit-layer .preset-quick-row button, #preset-edit-layer .cmd-quick-btn { min-height:24px; padding:3px 7px; font-size:11px; }
+                #preset-edit-layer .preset-content-field { flex:1 1 auto; min-height:180px; display:flex; flex-direction:column; }
+                #preset-edit-content { flex:1 1 auto; min-height:120px; height:auto; overflow:auto; resize:none; }
+                #preset-edit-layer .preset-form-actions { flex:0 0 auto; gap:6px; }
+                #preset-edit-layer .preset-form-actions .punct-action { min-height:32px; padding:6px 9px; font-size:12px; }
             }
         </style>
     `,
@@ -1288,7 +1303,7 @@ const PunctuationButtons = {
                                         <input type="text" id="preset-edit-triggers" placeholder="user, assistant">
                                     </div>
                                 </div>
-                                <div class="punct-field">
+                                <div class="punct-field preset-content-field">
                                     <label>内容</label>
                                     <div class="preset-quick-row" id="preset-edit-quick-row">
                                         ${quickInsertsHtml}
@@ -1988,6 +2003,7 @@ const PunctuationButtons = {
             $wrap.find('#preset-edit-triggers').val(Array.isArray(prompt.injection_trigger) ? prompt.injection_trigger.join(', ') : '');
             $wrap.find('#preset-edit-content').val(prompt.content || '');
             const viewportHeight = $wrap.innerHeight() || 600;
+            $wrap.addClass('preset-editor-open');
             $wrap.find('#preset-edit-layer')
                 .css({ top: `${$wrap.scrollTop()}px`, height: `${viewportHeight}px` })
                 .addClass('open');
@@ -2675,6 +2691,7 @@ const PunctuationButtons = {
 
         const closePresetEditor = () => {
             presetState.editEntry = null;
+            $wrap.removeClass('preset-editor-open');
             $wrap.find('#preset-edit-layer').removeClass('open');
         };
 
