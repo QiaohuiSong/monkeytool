@@ -1075,19 +1075,30 @@ const PunctuationButtons = {
                     <button class="tag-manage-btn back-mode" id="monkey-help-close" title="关闭">×</button>
                 </div>
                 <div class="monkey-help-content">
-                    <details class="monkey-help-section" open>
+					<details class="monkey-help-section" open>
+                        <summary>猴子有话说</summary>
+                        <ul>
+                            <li>插件还在更新期，许愿或者反馈bug可以联系🐵，尽量都会解决的</li>
+                            <li>感兴趣的请支持猴子的api小站猴山api（非公益站）🐵是纯贩子</li>
+							<li>小站地址</li>
+							<li>https://monkeyapi.apimonkey.online/</li>
+							<li>欢迎品尝</li>
+                            <li>插件反馈问题或许愿可加群1018189124</li>
+                        </ul>
+                    </details>
+                    <details class="monkey-help-section">
                         <summary>指令仓库</summary>
                         <ul>
-                            <li>按分类保存常用文本，点击条目可快速插入到当前输入框。</li>
+                            <li>按分类保存常用指令，点击指令可快速连同包裹格式一起复制当前指令。</li>
                             <li>新建或编辑指令时，可以给指令添加标签，便于筛选和管理。</li>
-                            <li>分类格式可为当前分类设置统一前缀和后缀，复制时会自动拼接。</li>
+                            <li>分类格式可为当前分类设置统一前缀和后缀，指令复制时会自动拼接。</li>
                             <li>管理模式支持批量选择、批量删除和批量导出。</li>
                         </ul>
                     </details>
                     <details class="monkey-help-section">
                         <summary>符号编辑</summary>
                         <ul>
-                            <li>可以新增单侧符号或成对符号，用于快速包裹文本。</li>
+                            <li>可以新增单侧符号或成对符号，用于快速包裹文本或插入。</li>
                             <li>开启行内符号后，输入框附近会显示常用符号快捷按钮。</li>
                             <li>符号编辑页可调整显示状态和顺序，也可以删除自定义符号。</li>
                             <li>符号按钮会同时参与快捷插入区域，便于写预设和指令。</li>
@@ -1097,10 +1108,11 @@ const PunctuationButtons = {
                         <summary>预设编辑</summary>
                         <ul>
                             <li>左侧选择源内容，右侧选择目标预设或目标指令仓库。</li>
-                            <li>目标为预设时，勾选左侧条目后点击右侧目标条目，可插入到该条目上方。</li>
-                            <li>目标为指令仓库时，勾选左侧条目后点击空分类里的加号，可导入当前分类。</li>
-                            <li>编辑目标条目时，链条按钮用于保存并插入未插入条目，断链按钮只取消插入。</li>
-                            <li>目标条目支持批量删除；未插入条目和已插入条目会按状态显示不同动作。</li>
+							<li>移动端布局问题，会变成上方选择源内容，下方选择目标预设或目标指令仓库。</li>
+                            <li>目标为预设时，勾选源内容条目后点击目标内容条目，可插入到该条目上方。</li>
+                            <li>目标为指令仓库时，勾选原内容条目后点击空分类里的加号，可导入当前分类。</li>
+                            <li>支持对目标预设条目进行编辑，可取消对当前条目的插入，也可将未插入条目进行插入。</li>
+                            <li>目标预设条目支持批量删除</li>
                         </ul>
                     </details>
                 </div>
