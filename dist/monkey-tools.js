@@ -620,14 +620,15 @@ var PunctuationButtons = {
 	syncHostPopupWidth: (contentElement, isWide = false) => {
 		const root = contentElement?.jquery ? contentElement[0] : contentElement;
 		if (!root) return;
-		const hostPopup = root.closest(".popup, .dialogue_popup, .drawer-content, .popup-content, .wide_dialogue_popup") || root.parentElement;
+		(root.parentElement?.querySelectorAll?.(".monkey-tools-host-popup") || []).forEach((host) => {
+			if (!host.matches(".popup, .dialogue_popup, .drawer-content, .wide_dialogue_popup")) host.classList.remove("monkey-tools-host-popup", "monkey-tools-host-popup-wide", "monkey-tools-host-popup-centered");
+		});
+		const hostPopup = root.closest(".popup, .dialogue_popup, .drawer-content, .wide_dialogue_popup");
 		if (!hostPopup) return;
 		const isDrawerHost = hostPopup.classList.contains("drawer-content");
 		hostPopup.classList.add("monkey-tools-host-popup");
 		hostPopup.classList.toggle("monkey-tools-host-popup-wide", !!isWide);
 		hostPopup.classList.toggle("monkey-tools-host-popup-centered", !!isWide && !isDrawerHost);
-		const hostBody = hostPopup.parentElement;
-		if (hostBody) hostBody.classList.toggle("monkey-tools-host-popup-body-wide", !!isWide);
 	},
 	openPopup: (content, options = {}) => {
 		if (options.forceCustom) {
@@ -991,7 +992,7 @@ var PunctuationButtons = {
             :root { --monkey-tools-font:"fugu", "YouYuan", "Comic Sans MS", var(--mainFontFamily), "Microsoft YaHei", sans-serif; }
             .punct-settings, .punct-settings *, .punct-settings *::before, .punct-settings *::after { box-sizing: border-box; }
             .punct-settings { position:relative; overflow-x:hidden; overflow-y:auto; color:#000; padding:16px; width:100%; min-width:280px; max-width:620px; max-height:85vh; font-family:var(--monkey-tools-font); -webkit-overflow-scrolling: touch; background:#fff; text-shadow:none; font-weight:600; border-radius:20px; }
-            .monkey-tools-host-popup-wide, .monkey-tools-host-popup-body-wide { width:min(1180px, 96vw) !important; max-width:96vw !important; }
+            .monkey-tools-host-popup-wide { width:min(1180px, 96vw) !important; max-width:96vw !important; }
             .monkey-tools-host-popup-wide {
                 max-height:calc(100dvh - 32px) !important;
                 overflow:visible !important;
@@ -3219,6 +3220,7 @@ var PunctuationButtons = {
 		});
 		PunctuationButtons.openPopup($wrap, { okButton: "关闭" });
 		renderMainView();
+		requestAnimationFrame(() => PunctuationButtons.syncHostPopupWidth($wrap, state.activeMainView === "presets"));
 		setTimeout(() => PunctuationButtons.syncHostPopupWidth($wrap, state.activeMainView === "presets"), 0);
 		setTimeout(() => PunctuationButtons.syncHostPopupWidth($wrap, state.activeMainView === "presets"), 120);
 	},
