@@ -529,6 +529,16 @@ const PunctuationButtons = {
         modal.appendChild(contentElement);
         document.body.appendChild(modal);
     },
+    syncHostPopupWidth: (contentElement, isWide = false) => {
+        const root = contentElement?.jquery ? contentElement[0] : contentElement;
+        if (!root) return;
+        const hostPopup = root.closest('.popup, .dialogue_popup, .drawer-content, .popup-content, .wide_dialogue_popup') || root.parentElement;
+        if (!hostPopup) return;
+        hostPopup.classList.add('monkey-tools-host-popup');
+        hostPopup.classList.toggle('monkey-tools-host-popup-wide', !!isWide);
+        const hostBody = hostPopup.parentElement;
+        if (hostBody) hostBody.classList.toggle('monkey-tools-host-popup-body-wide', !!isWide);
+    },
     openPopup: (content, options = {}) => {
         if (options.forceCustom) {
             document.querySelector('.monkey-tools-popup-overlay')?.remove();
@@ -935,6 +945,9 @@ const PunctuationButtons = {
             :root { --monkey-tools-font:"fugu", "YouYuan", "Comic Sans MS", var(--mainFontFamily), "Microsoft YaHei", sans-serif; }
             .punct-settings, .punct-settings *, .punct-settings *::before, .punct-settings *::after { box-sizing: border-box; }
             .punct-settings { position:relative; overflow-x:hidden; overflow-y:auto; color:#000; padding:16px; width:100%; min-width:280px; max-width:620px; max-height:85vh; font-family:var(--monkey-tools-font); -webkit-overflow-scrolling: touch; background:#fff; text-shadow:none; font-weight:600; border-radius:20px; }
+            .monkey-tools-host-popup-wide, .monkey-tools-host-popup-body-wide { width:min(1180px, 96vw) !important; max-width:96vw !important; }
+            .monkey-tools-host-popup-wide { max-height:calc(100dvh - 32px) !important; overflow:visible !important; }
+            .monkey-tools-host-popup-wide .punct-settings { width:100% !important; max-width:none !important; }
             .punct-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap: wrap; gap: 8px; }
             .punct-title { font-size:18px; font-weight:800; letter-spacing:0; background:#fff; border:1.5px solid #000; border-left:2px solid #000; border-radius:14px; outline:none; padding:10px 18px; }
             
@@ -1124,7 +1137,7 @@ const PunctuationButtons = {
             .preset-dialog-body::-webkit-scrollbar { width:0; height:0; display:none; }
             .preset-detail-content { max-height:55vh; overflow:auto; white-space:pre-wrap; word-break:break-word; border:1px dashed #d0d7de; border-radius:10px; background:#fbfcfd; padding:12px; color:#24292f; font-size:13px; line-height:1.55; text-align:left; scrollbar-width:none; -ms-overflow-style:none; }
             .preset-detail-content::-webkit-scrollbar { width:0; height:0; display:none; }
-            .preset-wide { width:min(1180px, 96vw); max-width:min(1180px, 96vw); }
+            .preset-wide { width:100%; max-width:none; }
             .preset-hidden { display:none !important; }
             .preset-empty { padding:32px 14px; text-align:center; color:#667085; border:1px dashed #d0d7de; border-radius:10px; background:#fff; }
             .preset-badge { border:1px dashed #d0d7de; border-radius:999px; padding:3px 8px; font-size:11px; font-weight:700; color:#475467; background:#fff; white-space:nowrap; }
@@ -2486,6 +2499,7 @@ const PunctuationButtons = {
             $wrap.find('.monkey-main-tab').removeClass('active');
             $wrap.find(`.monkey-main-tab[data-main-view="${state.activeMainView}"]`).addClass('active');
             $wrap.toggleClass('preset-wide', state.activeMainView === 'presets');
+            PunctuationButtons.syncHostPopupWidth($wrap, state.activeMainView === 'presets');
             if (state.activeMainView === 'commands') {
                 renderUI();
             } else if (state.activeMainView === 'presets') {
@@ -3258,8 +3272,10 @@ const PunctuationButtons = {
             });
         });
 
+        PunctuationButtons.openPopup($wrap, { okButton: '关闭' });
         renderMainView();
-        PunctuationButtons.openMainWindow($wrap);
+        setTimeout(() => PunctuationButtons.syncHostPopupWidth($wrap, state.activeMainView === 'presets'), 0);
+        setTimeout(() => PunctuationButtons.syncHostPopupWidth($wrap, state.activeMainView === 'presets'), 120);
     },
 
     openSettings: () => {
