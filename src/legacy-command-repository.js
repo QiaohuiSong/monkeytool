@@ -503,6 +503,32 @@ const PunctuationButtons = {
         PunctuationButtons.insertByTextarea(item);
     },
     escapeHtml: (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'),
+    openMainWindow: (content) => {
+        const contentElement = content?.jquery ? content[0] : content;
+        if (!contentElement) return;
+
+        document.getElementById('monkey-tools-modal')?.remove();
+
+        const modal = document.createElement('div');
+        modal.id = 'monkey-tools-modal';
+
+        const dialog = document.createElement('div');
+        dialog.className = 'monkey-tools-modal-content';
+        dialog.addEventListener('click', (event) => event.stopPropagation());
+
+        const closeButton = document.createElement('button');
+        closeButton.type = 'button';
+        closeButton.className = 'monkey-tools-modal-close';
+        closeButton.textContent = '×';
+        closeButton.title = '关闭';
+        closeButton.setAttribute('aria-label', '关闭');
+        closeButton.addEventListener('click', () => modal.remove());
+
+        modal.addEventListener('click', () => modal.remove());
+        dialog.append(closeButton, contentElement);
+        modal.appendChild(dialog);
+        document.body.appendChild(modal);
+    },
     openPopup: (content, options = {}) => {
         if (options.forceCustom) {
             document.querySelector('.monkey-tools-popup-overlay')?.remove();
@@ -832,10 +858,10 @@ const PunctuationButtons = {
         <style>
             @font-face { font-family:"fugu"; src:url("https://files.catbox.moe/5bdcr7.ttf") format("truetype"); font-display:swap; font-weight:normal; font-style:normal; }
             :root { --monkey-tools-font:"fugu", "YouYuan", "Comic Sans MS", var(--mainFontFamily), "Microsoft YaHei", sans-serif; }
-            .monkey-tools-popup-overlay { position:fixed; inset:0; z-index:2147483000; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:rgba(0,0,0,.34); overflow:hidden; }
-            .monkey-tools-popup-dialog { position:relative; width:min(1180px, 96vw); height:min(860px, calc(100dvh - 32px)); max-width:96vw; max-height:calc(100dvh - 32px); overflow:visible; border-radius:20px; background:#fff; box-shadow:0 18px 60px rgba(0,0,0,.28); }
-            .monkey-tools-popup-close { position:absolute; right:0; top:0; transform:translate(45%,-45%); z-index:3; width:34px; height:34px; border:1.5px solid #000; border-radius:999px; background:#fff; color:#000; padding:0; cursor:pointer; font-size:20px; line-height:30px; font-weight:900; box-shadow:1px 2px 5px #a7a7a7; }
-            .monkey-tools-popup-close:hover { background:#f0f0f0; }
+            #monkey-tools-modal { position:fixed; inset:0; z-index:2147483000; display:flex; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; background:rgba(0,0,0,.34); overflow:hidden; }
+            .monkey-tools-modal-content { position:relative; width:min(1180px, 96vw); height:min(860px, calc(100dvh - 32px)); max-width:96vw; max-height:calc(100dvh - 32px); overflow:visible; border-radius:20px; background:#fff; box-shadow:0 18px 60px rgba(0,0,0,.28); }
+            .monkey-tools-modal-close { position:absolute; right:0; top:0; transform:translate(45%,-45%); z-index:3; width:34px; height:34px; border:1.5px solid #000; border-radius:999px; background:#fff; color:#000; padding:0; cursor:pointer; font-size:20px; line-height:30px; font-weight:900; box-shadow:1px 2px 5px #a7a7a7; }
+            .monkey-tools-modal-close:hover { background:#f0f0f0; }
             .punct-settings, .punct-settings *, .punct-settings *::before, .punct-settings *::after { box-sizing: border-box; }
             .punct-settings { position:relative; overflow-x:hidden; overflow-y:auto; height:100%; max-height:none; color:#000; padding:16px; width:100%; min-width:280px; max-width:none; font-family:var(--monkey-tools-font); -webkit-overflow-scrolling: touch; background:#fff; text-shadow:none; font-weight:600; border-radius:20px; }
             .punct-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap: wrap; gap: 8px; }
@@ -1037,9 +1063,9 @@ const PunctuationButtons = {
                 .preset-setup-row, .preset-source-row, .preset-workbench, .preset-editor, .preset-form-grid { grid-template-columns:1fr; }
             }
             @media (max-width: 620px) {
-                .monkey-tools-popup-overlay { padding:6px; }
-                .monkey-tools-popup-dialog { width:calc(100vw - 12px); height:calc(100dvh - 12px); max-width:calc(100vw - 12px); max-height:calc(100dvh - 12px); border-radius:12px; }
-                .monkey-tools-popup-close { right:8px; top:8px; transform:none; }
+                #monkey-tools-modal { padding:6px; }
+                .monkey-tools-modal-content { width:calc(100vw - 12px); height:calc(100dvh - 12px); max-width:calc(100vw - 12px); max-height:calc(100dvh - 12px); border-radius:12px; }
+                .monkey-tools-modal-close { right:8px; top:8px; transform:none; }
                 .punct-settings { padding:10px; min-width:0; }
                 .monkey-main-nav { grid-template-columns:1fr auto; gap:6px; align-items:center; }
                 .monkey-help-btn { width:36px; height:36px; min-width:36px; font-size:14px; }
@@ -3165,7 +3191,7 @@ const PunctuationButtons = {
         });
 
         renderMainView();
-        PunctuationButtons.openPopup($wrap, { okButton: '关闭', forceCustom: true });
+        PunctuationButtons.openMainWindow($wrap);
     },
 
     openSettings: () => {
