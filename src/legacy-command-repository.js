@@ -943,7 +943,8 @@ const PunctuationButtons = {
             .preset-column-tools { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:6px; }
             .preset-column-tools.target-tools { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto; }
             .preset-column-tools select, .preset-column-tools input, .preset-column-tools button { width:100%; min-width:0; height:34px; padding:6px 8px; font-size:12px; }
-            .preset-list { min-height:360px; max-height:54vh; overflow:auto; padding:10px 10px 26px; display:flex; flex-direction:column; gap:8px; background:#fbfcfe; }
+            .preset-list { min-height:360px; max-height:54vh; overflow:auto; padding:10px 10px 26px; display:flex; flex-direction:column; gap:8px; background:#fbfcfe; scrollbar-width:none; -ms-overflow-style:none; }
+            .preset-list::-webkit-scrollbar { width:0; height:0; display:none; }
             .preset-slot { border:1px dashed #2da44e; border-radius:8px; background:#f0fff4; color:#1a7f37; padding:8px; text-align:center; font-size:12px; font-weight:800; cursor:pointer; }
             .preset-item { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:8px; align-items:start; border:1px solid #d8dee4; border-radius:10px; background:#fff; padding:9px; }
             .preset-item.clickable { cursor:pointer; }
@@ -989,7 +990,8 @@ const PunctuationButtons = {
             #preset-edit-layer .preset-dialog { width:min(920px, calc(100% - 24px)); }
             .preset-dialog-head { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid #d0d7de; }
             .preset-dialog-head h3 { margin:0; font-size:17px; }
-            .preset-dialog-body { padding:14px 16px; display:flex; flex-direction:column; gap:10px; text-align:left; }
+            .preset-dialog-body { padding:14px 16px; display:flex; flex-direction:column; gap:10px; text-align:left; scrollbar-width:none; -ms-overflow-style:none; }
+            .preset-dialog-body::-webkit-scrollbar { width:0; height:0; display:none; }
             .preset-detail-content { max-height:55vh; overflow:auto; white-space:pre-wrap; word-break:break-word; border:1px dashed #d0d7de; border-radius:10px; background:#fbfcfd; padding:12px; color:#24292f; font-size:13px; line-height:1.55; text-align:left; }
             .preset-wide { width:min(1180px, 96vw); max-width:min(1180px, 96vw); }
             .preset-hidden { display:none !important; }
@@ -1037,7 +1039,8 @@ const PunctuationButtons = {
                 #preset-edit-layer .preset-quick-row { max-height:58px; overflow:auto; padding:5px; gap:4px; }
                 #preset-edit-layer .preset-quick-row button, #preset-edit-layer .cmd-quick-btn { min-height:24px; padding:3px 7px; font-size:11px; }
                 #preset-edit-layer .preset-content-field { flex:1 1 auto; min-height:180px; display:flex; flex-direction:column; }
-                #preset-edit-content { flex:1 1 auto; min-height:120px; height:auto; overflow:auto; resize:none; }
+                #preset-edit-content { flex:1 1 auto; min-height:120px; height:auto; overflow:auto; resize:none; scrollbar-width:none; -ms-overflow-style:none; }
+                #preset-edit-content::-webkit-scrollbar { width:0; height:0; display:none; }
                 #preset-edit-layer .preset-form-actions { flex:0 0 auto; gap:6px; }
                 #preset-edit-layer .preset-form-actions .punct-action { min-height:32px; padding:6px 9px; font-size:12px; }
             }
