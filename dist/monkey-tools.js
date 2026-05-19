@@ -1017,9 +1017,9 @@ var PunctuationButtons = {
             .preset-form-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
             .preset-link-action { border:none; background:transparent; color:#57606a; padding:6px 8px; min-height:34px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; font:inherit; font-size:12px; font-weight:800; text-decoration:none; box-shadow:none; }
             .preset-link-action:hover { color:#24292f; text-decoration:underline; background:transparent; }
-            .preset-link-action.caution { color:#cf222e; }
+            .preset-link-action.caution { color:#cf222e !important; }
             .preset-link-action.preset-hidden { display:none !important; }
-            .preset-link-action .menu_button, .preset-link-action .prompt-manager-detach-action { color:inherit; }
+            .preset-link-action .menu_button, .preset-link-action .prompt-manager-detach-action { color:inherit !important; }
             .preset-target-edit { color:#000; }
             .preset-dialog-mask { position:absolute; left:0; right:0; top:0; height:100%; display:none; place-items:center; padding:18px; background:rgba(15, 23, 42, .24); z-index:10005; border-radius:20px; }
             .preset-dialog-mask.open { display:grid; }
@@ -2027,9 +2027,10 @@ var PunctuationButtons = {
 				msg: "未找到要编辑的条目。",
 				isAlert: true
 			});
+			const targetEntry = (presetState.targetEntries || []).find((item, index) => (item.identifier || `target-${index}`) === entryId);
 			presetState.editEntry = cloneData(prompt);
 			presetState.editIsNew = false;
-			presetState.editShouldInsert = shouldInsert || !!prompt.isUninserted;
+			presetState.editShouldInsert = shouldInsert || !!targetEntry?.isUninserted;
 			$wrap.find("#preset-edit-save-insert").toggleClass("preset-hidden", !presetState.editShouldInsert);
 			$wrap.find("#preset-edit-detach").toggleClass("preset-hidden", presetState.editShouldInsert);
 			$wrap.find("#preset-edit-name").val(prompt.name || "");
