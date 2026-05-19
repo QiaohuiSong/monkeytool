@@ -998,7 +998,7 @@ const PunctuationButtons = {
                 .preset-category-strip { max-height:150px; overflow:auto; }
                 .preset-dialog-mask { padding:0; border-radius:10px; }
                 .punct-settings.preset-editor-open { overflow:hidden; }
-                #preset-edit-layer .preset-dialog { width:100%; height:100%; max-height:100%; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; }
+                #preset-edit-layer .preset-dialog { width:100%; height:92%; max-height:92%; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; }
                 #preset-edit-layer .preset-dialog-head { flex:0 0 auto; padding:8px 10px; }
                 #preset-edit-layer .preset-dialog-head h3 { font-size:15px; }
                 #preset-edit-layer .preset-dialog-body { flex:1 1 auto; min-height:0; overflow:auto; padding:8px; gap:6px; }
@@ -1008,6 +1008,9 @@ const PunctuationButtons = {
                 #preset-edit-layer .punct-field { gap:3px; margin-bottom:0; }
                 #preset-edit-layer .punct-field label { font-size:11px; }
                 #preset-edit-layer .punct-field input, #preset-edit-layer .punct-field select { height:30px; padding:5px 8px; border-radius:10px; font-size:12px; }
+                #preset-edit-layer .preset-edit-number-field { display:grid; grid-template-columns:auto minmax(56px,72px); align-items:center; gap:6px; }
+                #preset-edit-layer .preset-edit-number-field label { white-space:nowrap; }
+                #preset-edit-layer .preset-edit-number-field input { text-align:center; }
                 #preset-edit-layer .preset-quick-row { max-height:58px; overflow:auto; padding:5px; gap:4px; }
                 #preset-edit-layer .preset-quick-row button, #preset-edit-layer .cmd-quick-btn { min-height:24px; padding:3px 7px; font-size:11px; }
                 #preset-edit-layer .preset-content-field { flex:1 1 auto; min-height:180px; display:flex; flex-direction:column; }
@@ -1288,13 +1291,13 @@ const PunctuationButtons = {
                                             <option value="chat">聊天中</option>
                                         </select>
                                     </div>
-                                    <div class="punct-field">
+                                    <div class="punct-field preset-edit-number-field">
                                         <label>注入深度</label>
                                         <input type="number" id="preset-edit-depth" min="0" max="100">
                                     </div>
                                 </div>
                                 <div class="preset-form-grid">
-                                    <div class="punct-field">
+                                    <div class="punct-field preset-edit-number-field">
                                         <label>注入顺序</label>
                                         <input type="number" id="preset-edit-order">
                                     </div>
