@@ -961,6 +961,10 @@ const PunctuationButtons = {
             .preset-quick-row { display:flex; gap:6px; flex-wrap:wrap; padding:8px; border:1px solid #d0d7de; border-radius:8px; background:#f8fafc; }
             .preset-quick-row button { border-radius:999px; min-height:28px; padding:4px 8px; font-size:12px; box-shadow:none; }
             .preset-form-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+            .preset-link-action { border:none; background:transparent; color:#57606a; padding:6px 8px; min-height:34px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px; font:inherit; font-size:12px; font-weight:800; text-decoration:none; box-shadow:none; }
+            .preset-link-action:hover { color:#24292f; text-decoration:underline; background:transparent; }
+            .preset-link-action.caution { color:#cf222e; }
+            .preset-link-action.preset-hidden { display:none !important; }
             .preset-dialog-mask { position:absolute; left:0; right:0; top:0; height:100%; display:none; place-items:center; padding:18px; background:rgba(15, 23, 42, .24); z-index:10005; border-radius:20px; }
             .preset-dialog-mask.open { display:grid; }
             .preset-dialog { width:min(620px, calc(100% - 24px)); max-height:calc(100% - 24px); overflow:auto; border-radius:14px; background:#fff; box-shadow:0 24px 70px rgba(15, 23, 42, .32); text-align:left; }
@@ -1313,9 +1317,10 @@ const PunctuationButtons = {
                                     <textarea id="preset-edit-content" rows="8"></textarea>
                                 </div>
                                 <div class="preset-form-actions">
+                                    <button class="preset-link-action preset-hidden" id="preset-edit-detach" type="button" title="取消插入"><i class="prompt-manager-detach-action caution fa-solid fa-chain-broken fa-xs"></i></button>
+                                    <button class="preset-link-action preset-hidden" id="preset-edit-save-insert" type="button">保存并插入</button>
                                     <button class="punct-action" id="preset-edit-cancel">取消</button>
                                     <button class="punct-action" id="preset-edit-save">保存</button>
-                                    <button class="punct-action" id="preset-edit-save-insert">保存并插入</button>
                                 </div>
                             </div>
                         </div>
@@ -1970,6 +1975,18 @@ const PunctuationButtons = {
             renderPresetPanel();
         };
 
+        const detachTargetPromptById = async (entryId) => {
+            const targetName = presetState.targetPreset;
+            if (!targetName) return showModal({ msg: '请先选择目标预设。', isAlert: true });
+            const targetData = getPresetDataByName(targetName);
+            if (!targetData) return showModal({ msg: '无法获取目标预设数据。', isAlert: true });
+            const orderBucket = ensureOrderBucket(targetData);
+            orderBucket.order = orderBucket.order.filter((item) => item.identifier !== entryId);
+            await savePresetData(targetName, targetData);
+            presetState.targetSelection.delete(entryId);
+            renderPresetPanel();
+        };
+
         const deleteSelectedTargetEntries = async () => {
             const targetName = presetState.targetPreset;
             if (!targetName) return showModal({ msg: '请先选择目标预设。', isAlert: true });
@@ -1997,6 +2014,8 @@ const PunctuationButtons = {
             presetState.editEntry = cloneData(prompt);
             presetState.editIsNew = false;
             presetState.editShouldInsert = shouldInsert || !!prompt.isUninserted;
+            $wrap.find('#preset-edit-save-insert').toggleClass('preset-hidden', !presetState.editShouldInsert);
+            $wrap.find('#preset-edit-detach').toggleClass('preset-hidden', presetState.editShouldInsert);
             $wrap.find('#preset-edit-name').val(prompt.name || '');
             $wrap.find('#preset-edit-role').val(prompt.role || 'system');
             $wrap.find('#preset-edit-position').val(prompt.injection_position == 1 ? 'chat' : 'relative');
@@ -2750,6 +2769,16 @@ const PunctuationButtons = {
                 closePresetEditor();
             } catch (error) {
                 showModal({ msg: `保存失败：${error.message}`, isAlert: true });
+            }
+        });
+
+        $wrap.on('click', '#preset-edit-detach', async () => {
+            if (!presetState.editEntry?.identifier) return;
+            try {
+                await detachTargetPromptById(presetState.editEntry.identifier);
+                closePresetEditor();
+            } catch (error) {
+                showModal({ msg: `取消插入失败：${error.message}`, isAlert: true });
             }
         });
 
