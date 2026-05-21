@@ -2252,6 +2252,38 @@ var PunctuationButtons = {
 			presetState.targetSelection.clear();
 			renderPresetPanel();
 		};
+		let stopPresetEditViewportSync = null;
+		const syncPresetEditViewport = () => {
+			const visualViewport = window.visualViewport;
+			const wrapRect = $wrap[0]?.getBoundingClientRect?.();
+			const viewportHeight = visualViewport?.height || window.innerHeight || $wrap.innerHeight() || 600;
+			const viewportTop = visualViewport?.offsetTop || 0;
+			const wrapTop = wrapRect?.top || 0;
+			const top = Math.max(0, viewportTop - wrapTop + ($wrap.scrollTop() || 0));
+			const maxHeight = Math.max(260, viewportHeight - Math.max(0, wrapTop - viewportTop));
+			$wrap.find("#preset-edit-layer").css({
+				top: `${top}px`,
+				height: `${maxHeight}px`
+			});
+		};
+		const startPresetEditViewportSync = () => {
+			stopPresetEditViewportSync?.();
+			const visualViewport = window.visualViewport;
+			const sync = () => requestAnimationFrame(syncPresetEditViewport);
+			window.addEventListener("resize", sync);
+			window.addEventListener("orientationchange", sync);
+			visualViewport?.addEventListener("resize", sync);
+			visualViewport?.addEventListener("scroll", sync);
+			stopPresetEditViewportSync = () => {
+				window.removeEventListener("resize", sync);
+				window.removeEventListener("orientationchange", sync);
+				visualViewport?.removeEventListener("resize", sync);
+				visualViewport?.removeEventListener("scroll", sync);
+				stopPresetEditViewportSync = null;
+			};
+			syncPresetEditViewport();
+			setTimeout(syncPresetEditViewport, 120);
+		};
 		const openEditDialog = (entryId, shouldInsert = false) => {
 			const targetData = getPresetDataByName(presetState.targetPreset);
 			if (!targetData) return showModal({
@@ -2276,12 +2308,9 @@ var PunctuationButtons = {
 			$wrap.find("#preset-edit-order").val(prompt.injection_order ?? 100);
 			$wrap.find("#preset-edit-triggers").val(Array.isArray(prompt.injection_trigger) ? prompt.injection_trigger.join(", ") : "");
 			$wrap.find("#preset-edit-content").val(prompt.content || "");
-			const viewportHeight = $wrap.innerHeight() || 600;
 			$wrap.addClass("preset-editor-open");
-			$wrap.find("#preset-edit-layer").css({
-				top: `${$wrap.scrollTop()}px`,
-				height: `${viewportHeight}px`
-			}).addClass("open");
+			$wrap.find("#preset-edit-layer").addClass("open");
+			startPresetEditViewportSync();
 		};
 		const openSourceDetailDialog = (entryId) => {
 			const entry = getSourceEntries().find((item, index) => (item.identifier || item.commandId || `source-${index}`) === entryId);
@@ -2927,9 +2956,13 @@ var PunctuationButtons = {
 		});
 		$wrap.on("click", "#preset-delete-target", deleteSelectedTargetEntries);
 		const closePresetEditor = () => {
+			stopPresetEditViewportSync?.();
 			presetState.editEntry = null;
 			$wrap.removeClass("preset-editor-open");
-			$wrap.find("#preset-edit-layer").removeClass("open");
+			$wrap.find("#preset-edit-layer").removeClass("open").css({
+				top: "",
+				height: ""
+			});
 		};
 		$wrap.on("click", "#preset-edit-close, #preset-edit-cancel", closePresetEditor);
 		$wrap.on("click", "#preset-edit-layer", function(event) {
